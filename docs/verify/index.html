@@ -148,6 +148,7 @@
               '<div><span>构建日期</span><b>' + esc(data.buildDate) + '</b></div>' +
               '<div><span>构建号</span><b>' + esc(data.buildId) + '</b></div>' +
               '<div><span>签发方</span><b>' + esc(data.issuer) + '</b></div>' +
+              (data.authExpires ? '<div><span>授权失效日期</span><b>' + esc(data.authExpires) + '</b></div>' : '') +
               '</div>'
           }
           result.innerHTML = html
