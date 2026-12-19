@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T17:51:14.776Z",
+  "updatedAt": "2026-12-19T19:20:51.103Z",
   "product": "Xustack",
   "codes": [
     {
@@ -12,7 +12,10 @@
       "status": "active",
       "issuer": "xustack-official-ydlixd",
       "authExpires": "2027-12-19",
-      "pkgSha256": "5d9a61c62ebaa14451480c59b939b8e96d54d2891872e0b3b302e5ca9d0be20e"
+      "pkgSha256": "5d9a61c62ebaa14451480c59b939b8e96d54d2891872e0b3b302e5ca9d0be20e",
+      "signatureImage": "xustack-signature.png",
+      "signatureSha256": "c3052eb54cc7bd496514eb9f8d41c5403398a78bcdb3c66ace121a42d87bbfca",
+      "signatureDate": "2026-12-19"
     },
     {
       "code": "XS-1.2.0-20261219-OEM01-5AAD0D36",
@@ -23,7 +26,10 @@
       "channelLabel": "官方直发",
       "status": "active",
       "issuer": "xustack-official",
-      "pkgSha256": "7f43e646a76c50a2950d11c8c29c942a044f94ef679c57493bbcadb8f453165a"
+      "pkgSha256": "7f43e646a76c50a2950d11c8c29c942a044f94ef679c57493bbcadb8f453165a",
+      "signatureImage": "xustack-signature.png",
+      "signatureSha256": "c3052eb54cc7bd496514eb9f8d41c5403398a78bcdb3c66ace121a42d87bbfca",
+      "signatureDate": "2026-12-19"
     }
   ]
 }
