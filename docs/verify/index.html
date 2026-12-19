@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>正品验证 · 旭栈 Xustack</title>
+    <meta name="color-scheme" content="light dark" />
+    <style>
+      :root {
+        --ink: #0b1026;
+        --text: #141a34;
+        --muted: #7580a3;
+        --line: #e4e8f6;
+        --panel: #ffffff;
+        --paper: #f6f7ff;
+        --indigo: #4a57d6;
+        --green: #1c9c78;
+        --green-soft: #e8f7f0;
+        --amber: #c18830;
+        --amber-soft: #fff5e5;
+        --red: #d75b54;
+        --red-soft: #fdecea;
+        --mono: 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(900px 500px at 10% 0%, #e7ebff, transparent 60%), linear-gradient(150deg, #f6f7ff, #eef1fb);
+        font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 16px;
+      }
+      main { width: 100%; max-width: 620px; }
+      .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+      .brand img { width: 42px; height: 42px; border-radius: 12px; box-shadow: 0 10px 24px rgba(11, 16, 38, .18); }
+      .brand b { display: block; font-size: 16px; letter-spacing: .4px; }
+      .brand span { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); }
+      .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 24px; box-shadow: 0 24px 70px rgba(11, 16, 38, .12); }
+      h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.4px; }
+      .sub { margin: 0 0 18px; font-size: 12px; line-height: 1.7; color: var(--muted); }
+      form { display: flex; gap: 8px; margin-bottom: 16px; }
+      input {
+        flex: 1; min-width: 0; height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px;
+        font-family: var(--mono); font-size: 12px; color: var(--text); background: var(--paper); outline: none;
+      }
+      input:focus { border-color: #8e9cff; box-shadow: 0 0 0 3px rgba(142, 156, 255, .14); }
+      button {
+        height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ink); color: #fff;
+        font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap;
+      }
+      button:hover { background: #1a2452; }
+      .result { border-radius: 14px; border: 1px solid var(--line); padding: 16px; background: var(--paper); }
+      .result h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+      .result.valid { background: var(--green-soft); border-color: rgba(28, 156, 120, .22); }
+      .result.valid h2 { color: var(--green); }
+      .result.valid .dot { background: var(--green); }
+      .result.revoked { background: var(--amber-soft); border-color: rgba(193, 136, 48, .22); }
+      .result.revoked h2 { color: var(--amber); }
+      .result.revoked .dot { background: var(--amber); }
+      .result.invalid { background: var(--red-soft); border-color: rgba(215, 91, 84, .22); }
+      .result.invalid h2 { color: var(--red); }
+      .result.invalid .dot { background: var(--red); }
+      .result p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--text); }
+      .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 12px; }
+      .kv div { min-width: 0; }
+      .kv span { display: block; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+      .kv b { display: block; font-size: 12px; word-break: break-all; }
+      .kv .code { font-family: var(--mono); color: var(--indigo); }
+      .foot { margin-top: 16px; font-size: 11px; line-height: 1.7; color: var(--muted); }
+      .foot a { color: var(--indigo); text-decoration: none; }
+      .foot a:hover { text-decoration: underline; }
+      .hidden { display: none; }
+      .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #d9dff4; border-top-color: var(--indigo); animation: spin .8s linear infinite; display: inline-block; vertical-align: -3px; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <img src="https://cdn.jsdelivr.net/gh/ydlixd/qianshou@main/docs/verify/xustack-64.png" alt="旭栈 Xustack" />
+        <div>
+          <b>旭栈 · Xustack</b>
+          <span>正品验证 · 官方签发核查</span>
+        </div>
+      </div>
+      <div class="card">
+        <h1>正品验证</h1>
+        <p class="sub">
+          输入客户端「关于」页中的防伪溯源码，或直接扫描客户端中的验证二维码。本页比对官方发布记录，给出「官方签发 / 已吊销 / 非官方」的明确结论。
+        </p>
+        <form id="form">
+          <input id="code" placeholder="例如：XS-1.2.0-20261219-OEM01-5AAD0D36" autocomplete="off" spellcheck="false" />
+          <button type="submit">验证</button>
+        </form>
+        <div id="result" class="result hidden"></div>
+        <div id="loading" class="sub hidden"><span class="spinner"></span> 正在核查签发记录…</div>
+        <div class="foot">
+          提示：验证结果来自官方发布记录。如显示「非官方」或「已吊销」，请从
+          <a href="https://github.com/ydlixd/qianshou/releases/latest" target="_blank" rel="noopener">官方发布页</a>
+          重新下载，并核对安装包 SHA-256。
+          <br />说明：本页为静态验证入口，仅展示已发布版本的签发记录；安装包完整性与来源还可通过客户端「关于」页的本地签名校验确认。
+        </div>
+      </div>
+    </main>
+    <script>
+      (function () {
+        var form = document.getElementById('form')
+        var input = document.getElementById('code')
+        var result = document.getElementById('result')
+        var loading = document.getElementById('loading')
+        var codes = null
+
+        function esc(value) {
+          return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+        }
+
+        function load() {
+          if (codes) return Promise.resolve(codes)
+          return fetch('codes.json', { cache: 'no-store' })
+            .then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status)
+              return res.json()
+            })
+            .then(function (data) {
+              codes = Array.isArray(data.codes) ? data.codes : []
+              return codes
+            })
+        }
+
+        function render(state, title, message, data) {
+          result.className = 'result ' + state
+          var html = '<h2><span class="dot"></span>' + esc(title) + '</h2><p>' + esc(message) + '</p>'
+          if (data) {
+            html +=
+              '<div class="kv">' +
+              '<div><span>防伪溯源码</span><b class="code">' + esc(data.code) + '</b></div>' +
+              '<div><span>版本</span><b>' + esc(data.version) + '</b></div>' +
+              '<div><span>签发渠道</span><b>' + esc(data.channelLabel || data.channel) + '</b></div>' +
+              '<div><span>构建日期</span><b>' + esc(data.buildDate) + '</b></div>' +
+              '<div><span>构建号</span><b>' + esc(data.buildId) + '</b></div>' +
+              '<div><span>签发方</span><b>' + esc(data.issuer) + '</b></div>' +
+              '</div>'
+          }
+          result.innerHTML = html
+          result.classList.remove('hidden')
+        }
+
+        function verify(raw) {
+          var code = String(raw || '').trim()
+          if (!code) {
+            result.classList.add('hidden')
+            return
+          }
+          result.classList.add('hidden')
+          loading.classList.remove('hidden')
+          load()
+            .then(function (list) {
+              loading.classList.add('hidden')
+              var hit = list.find(function (item) {
+                return String(item.code).toLowerCase() === code.toLowerCase()
+              })
+              if (!hit) {
+                render('invalid', '非官方签发', '未在官方发布记录中找到该溯源码，请从官方发布页重新下载。')
+                return
+              }
+              if (hit.status === 'revoked') {
+                render('revoked', '该码已被作废', '该溯源码已标记为吊销，请从官方发布页重新下载。', hit)
+                return
+              }
+              render('valid', '官方签发', '该溯源码在官方发布记录中，且状态有效。', hit)
+            })
+            .catch(function (err) {
+              loading.classList.add('hidden')
+              render('invalid', '无法完成验证', '加载官方发布记录失败：' + (err && err.message ? err.message : String(err)))
+            })
+        }
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault()
+          var code = input.value.trim()
+          if (!code) return
+          history.replaceState(null, '', '?code=' + encodeURIComponent(code))
+          verify(code)
+        })
+
+        input.value = new URLSearchParams(location.search).get('code') || ''
+        verify(input.value)
+      })()
+    </script>
+  </body>
+</html>
