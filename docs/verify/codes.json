@@ -1,0 +1,17 @@
+{
+  "updatedAt": "2026-12-19T16:01:48.990Z",
+  "product": "Xustack",
+  "codes": [
+    {
+      "code": "XS-1.2.0-20261219-OEM01-5AAD0D36",
+      "version": "1.2.0",
+      "buildId": "20261219-1514f2",
+      "buildDate": "2026-12-19",
+      "channel": "official",
+      "channelLabel": "官方直发",
+      "status": "active",
+      "issuer": "xustack-official",
+      "pkgSha256": "7f43e646a76c50a2950d11c8c29c942a044f94ef679c57493bbcadb8f453165a"
+    }
+  ]
+}
