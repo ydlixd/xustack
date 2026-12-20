@@ -1,5 +1,10 @@
 const REPO = 'ydlixd/xustack'
-const GITHUB_BASE = `https://github.com/${REPO}/releases/latest/download/`
+const GITHUB_API = 'https://api.github.com'
+const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`
+const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`
+const RELEASE_TAG_RE = /^v\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.-]+)?$/
+const INSTALLER_RE = /^(?:Xustack-\d+\.\d+\.\d+(?:-windows-(?:x64|arm64|x86)\.(?:exe|msi)|-macos-(?:aarch64|x64)\.(?:dmg|zip)|-linux-(?:amd64|x64|arm64)\.(?:AppImage|deb|rpm))|Xustack-Setup-\d+\.\d+\.\d+\.(?:exe|msi)|QianShou-Setup-\d+\.\d+\.\d+\.(?:exe|msi))$/i
+const PUBLISHED_EXTRAS = new Set(['sha256sums.txt'])
 const ALLOWED_HOSTS = ['github.com', 'api.github.com']
 
 function isAllowedHost(hostname) {
@@ -7,11 +12,149 @@ function isAllowedHost(hostname) {
   return ALLOWED_HOSTS.includes(host) || host.endsWith('.github.com') || host.endsWith('.githubusercontent.com')
 }
 
-function directUrl(name) {
-  return GITHUB_BASE + encodeURIComponent(name)
+function canProxyFile(name) {
+  if (!name || name.includes('/') || name.includes('\\') || name.includes('..')) return false
+  if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,180}$/.test(name)) return false
+  return INSTALLER_RE.test(name) || PUBLISHED_EXTRAS.has(name.toLowerCase())
 }
 
-async function fetchWithRange(name, request) {
+function installersFor(release) {
+  const assets = Array.isArray(release.assets) ? release.assets : []
+  return assets
+    .filter((asset) => asset && typeof asset.name === 'string' && INSTALLER_RE.test(asset.name))
+    .map((asset) => ({
+      name: asset.name,
+      size: Number(asset.size) || 0,
+      download: `/dl/${encodeURIComponent(release.tag_name)}/${encodeURIComponent(asset.name)}`
+    }))
+}
+
+function publicNotes(text) {
+  return String(text || '').replace(/https:\/\/ydlixd\.github\.io\/[^\s，。；）)]+/gi, (url) =>
+    /\/verify\/?$/i.test(url) ? 'https://xustack-download.pages.dev/verify/' : 'https://xustack-download.pages.dev/'
+  )
+}
+
+function publicRelease(release) {
+  if (!release || !RELEASE_TAG_RE.test(String(release.tag_name || ''))) return null
+  const assets = Array.isArray(release.assets) ? release.assets : []
+  const sums = assets.find((asset) => asset && String(asset.name || '').toLowerCase() === 'sha256sums.txt')
+  return {
+    tag: release.tag_name,
+    name: String(release.name || release.tag_name || ''),
+    publishedAt: release.published_at || release.created_at || '',
+    notes: publicNotes(release.body),
+    assets: installersFor(release),
+    checksum: sums
+      ? {
+          name: 'SHA256SUMS.txt',
+          size: Number(sums.size) || 0,
+          download: `/dl/${encodeURIComponent(release.tag_name)}/SHA256SUMS.txt`
+        }
+      : null
+  }
+}
+
+async function githubJson(url, token) {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'Xustack-Download-Proxy/1.0',
+    'X-GitHub-Api-Version': '2022-11-28'
+  }
+  // Cloudflare 出口 IP 共享，未认证的 GitHub API 限额很低；生产环境通过 Pages Secret 提供只读令牌
+  if (token) headers.Authorization = `Bearer ${token}`
+  let lastError = null
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const res = await fetch(url, { headers })
+      if (res.ok) return await res.json()
+      lastError = new Error(`GitHub API HTTP ${res.status}`)
+      if (res.status < 500 && res.status !== 429 && res.status !== 403) break
+    } catch (e) {
+      lastError = e
+    }
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)))
+  }
+  throw lastError || new Error('GitHub API request failed')
+}
+
+function jsonResponse(data, ttlSeconds = 300) {
+  return new Response(JSON.stringify(data), {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': `public, max-age=${ttlSeconds}`,
+      'X-Content-Type-Options': 'nosniff'
+    }
+  })
+}
+
+async function cachedReleaseList(ctx, request, token) {
+  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null
+  const cacheKey = new Request(`${new URL(request.url).origin}/__cache/v2/releases`, { method: 'GET' })
+  let cached = null
+  if (cache) {
+    try {
+      cached = await cache.match(cacheKey)
+    } catch {
+      cached = null
+    }
+  }
+  if (cached) return cached
+  const list = await githubJson(`${RELEASES_URL}?per_page=100`, token)
+  const releases = (Array.isArray(list) ? list : [])
+    .filter((release) => release && !release.draft && !release.prerelease)
+    .map(publicRelease)
+    .filter(Boolean)
+    .filter((release) => release.assets.length > 0)
+  const response = jsonResponse({ releases }, 300)
+  if (cache) {
+    try {
+      ctx.waitUntil(cache.put(cacheKey, response.clone()))
+    } catch {
+      // ignore cache failures
+    }
+  }
+  return response
+}
+
+async function latestRelease(ctx, request, token) {
+  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null
+  const cacheKey = new Request(`${new URL(request.url).origin}/__cache/v2/latest`, { method: 'GET' })
+  let cached = null
+  if (cache) {
+    try {
+      cached = await cache.match(cacheKey)
+    } catch {
+      cached = null
+    }
+  }
+  if (cached) return cached
+  const release = publicRelease(await githubJson(LATEST_RELEASE_URL, token))
+  if (!release || release.assets.length === 0) throw new Error('No released installer found')
+  const response = jsonResponse({ release }, 300)
+  if (cache) {
+    try {
+      ctx.waitUntil(cache.put(cacheKey, response.clone()))
+    } catch {
+      // ignore cache failures
+    }
+  }
+  return response
+}
+
+async function resolveAsset(tag, name, token) {
+  if (tag !== 'latest') {
+    if (!RELEASE_TAG_RE.test(tag)) return null
+    return { tag, name }
+  }
+  const release = await githubJson(LATEST_RELEASE_URL, token)
+  const assets = Array.isArray(release.assets) ? release.assets : []
+  const matched = assets.find((asset) => asset && asset.name === name)
+  if (!matched) return null
+  return { tag: release.tag_name, name }
+}
+
+async function fetchWithRange(tag, name, request) {
   const headers = new Headers()
   const range = request.headers.get('Range')
   const ifRange = request.headers.get('If-Range')
@@ -21,7 +164,7 @@ async function fetchWithRange(name, request) {
   headers.set('Accept-Encoding', 'identity')
   headers.set('User-Agent', 'Xustack-Download-Proxy/1.0')
 
-  let target = directUrl(name)
+  let target = `https://github.com/${REPO}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(name)}`
   for (let hop = 0; hop < 6; hop += 1) {
     const res = await fetch(target, { method: request.method, headers, redirect: 'manual' })
     if (res.status >= 300 && res.status < 400) {
@@ -39,33 +182,91 @@ async function fetchWithRange(name, request) {
   throw new Error('Too many redirects from GitHub')
 }
 
+async function fetchAsset(tag, name, request) {
+  let lastError = null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetchWithRange(tag, name, request)
+      if (res.status !== 502 && res.status !== 503 && res.status !== 504) return res
+      lastError = new Error(`upstream HTTP ${res.status}`)
+    } catch (e) {
+      lastError = e
+    }
+  }
+  throw lastError || new Error('upstream failed')
+}
+
+function errorResponse(message, status = 502) {
+  return new Response(message, {
+    status,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+  })
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url)
+    const token = typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN : ''
+
+    if (url.pathname === '/api/latest') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse('Method Not Allowed', 405)
+      try {
+        return await latestRelease(ctx, request, token)
+      } catch (e) {
+        console.warn('[download-proxy] latest failed:', e instanceof Error ? e.message : String(e))
+        return errorResponse('版本信息暂时不可用，请稍后重试', 502)
+      }
+    }
+
+    if (url.pathname === '/api/releases') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse('Method Not Allowed', 405)
+      try {
+        return await cachedReleaseList(ctx, request, token)
+      } catch (e) {
+        console.warn('[download-proxy] releases failed:', e instanceof Error ? e.message : String(e))
+        return errorResponse('版本信息暂时不可用，请稍后重试', 502)
+      }
+    }
+
     if (!url.pathname.startsWith('/dl/')) {
       return env.ASSETS.fetch(request)
     }
+
     if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } })
+      return errorResponse('Method Not Allowed', 405)
     }
 
-    let name
+    const segments = url.pathname.slice('/dl/'.length).split('/')
+    let tag = 'latest'
+    let name = ''
     try {
-      name = decodeURIComponent(url.pathname.slice('/dl/'.length))
+      if (segments.length === 1) {
+        name = decodeURIComponent(segments[0])
+      } else if (segments.length === 2) {
+        tag = decodeURIComponent(segments[0])
+        name = decodeURIComponent(segments[1])
+      } else {
+        return errorResponse('Not Found', 404)
+      }
     } catch {
-      return new Response('Bad Request', { status: 400, headers: { 'Cache-Control': 'no-store' } })
+      return errorResponse('Bad Request', 400)
     }
-    if (!name || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(name) || name.includes('..')) {
-      return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
-    }
+    if (!canProxyFile(name)) return errorResponse('Not Found', 404)
+    if (tag !== 'latest' && !RELEASE_TAG_RE.test(tag)) return errorResponse('Not Found', 404)
+
+    const resolved = await resolveAsset(tag, name, token)
+    if (!resolved) return errorResponse('Not Found', 404)
+    const assetTag = resolved.tag
+    const assetName = resolved.name
 
     let upstream
     try {
-      upstream = await fetchWithRange(name, request)
+      upstream = await fetchAsset(assetTag, assetName, request)
     } catch (e) {
       console.warn('[download-proxy] upstream failed:', e instanceof Error ? e.message : String(e))
-      return Response.redirect(directUrl(name), 302)
+      return errorResponse('下载服务暂时不可用，请稍后重试', 502)
     }
+
     if (upstream.ok || upstream.status === 206) {
       const headers = new Headers()
       for (const key of [
@@ -79,7 +280,7 @@ export default {
         const value = upstream.headers.get(key)
         if (value) headers.set(key, value)
       }
-      headers.set('Content-Disposition', `attachment; filename="${name}"`)
+      headers.set('Content-Disposition', `attachment; filename="${assetName}"`)
       headers.set('X-Content-Type-Options', 'nosniff')
       headers.set('Cache-Control', 'no-store')
       return new Response(upstream.body, {
@@ -88,10 +289,8 @@ export default {
         headers
       })
     }
-    if (upstream.status === 404) {
-      return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
-    }
+    if (upstream.status === 404) return errorResponse('Not Found', 404)
     console.warn('[download-proxy] upstream status:', upstream.status)
-    return Response.redirect(directUrl(name), 302)
+    return errorResponse('下载服务暂时不可用，请稍后重试', 502)
   }
 }
