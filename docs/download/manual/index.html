@@ -289,7 +289,7 @@
     <tr><td>模型 ID</td><td>服务商要求的实际模型名称或部署 ID，如 <code>ep-xxxx</code>、<code>gpt-4o</code>。</td></tr>
     <tr><td>协议类型</td><td>OpenAI 兼容 / Anthropic Messages / Google Gemini / Ollama。</td></tr>
     <tr><td>API Base URL</td><td>服务接口根地址，例如 <code>https://api.example.com/v1</code>；不要包含具体接口路径。</td></tr>
-    <tr><td>API Key</td><td>服务密钥，使用 Electron safeStorage / 系统密钥加密保存。</td></tr>
+    <tr><td>API Key</td><td>服务密钥，使用系统安全存储（Electron safeStorage）加密保存，并带一份可移植加密备份：把配置文件复制到另一台电脑后会自动用本机密钥重新加密，可直接使用。</td></tr>
     <tr><td>适用 Agent</td><td>留空表示所有引擎可选；也可只对指定引擎显示。</td></tr>
     <tr><td>输入/输出单价</td><td>元/百万 tokens，用于统计页成本估算，可留空。</td></tr>
   </tbody>
@@ -300,7 +300,7 @@
   <li>可先保存草稿，再点击「测试连通性」。客户端会发送最小请求，返回耗时、模型与响应预览或具体 HTTP/网络错误。</li>
   <li>测试通过后保存；在「模型」页可为某个引擎选择该自定义模型作为默认，或在新建会话时直接选择。</li>
 </ol>
-<div class="callout warn"><b>安全提示</b>API Key 会通过系统安全存储加密落盘；在共享电脑上请使用独立的系统账号。不要把包含密钥的配置、日志或诊断包发送给不可信对象。旧版明文密钥会在升级后自动迁移加密。</div>
+<div class="callout warn"><b>安全提示</b>API Key 会通过系统安全存储加密落盘，并附带一份可移植加密备份以便随配置迁移到其他电脑；该备份只是混淆级保护，请妥善保管 <code>config.json</code>，不要发送给不可信对象。在共享电脑上请使用独立的系统账号。旧版明文密钥会在升级后自动迁移加密。</div>
 
 <h1 class="chapter" id="ch9"><span class="ch-no">09</span><span class="chapter-title">第9章　环境检测与引擎安装</span></h1>
 <h2 id="sec-9-1">9.1　自动检测机制</h2>
