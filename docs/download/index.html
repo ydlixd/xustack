@@ -170,6 +170,7 @@
 
         <div class="links">
           <a id="shaLink" href="https://github.com/ydlixd/xustack/releases/latest" target="_blank" rel="noopener">SHA256SUMS</a>
+          <a id="githubDownloadLink" href="https://github.com/ydlixd/xustack/releases/latest" target="_blank" rel="noopener">GitHub 原站下载</a>
           <a href="https://github.com/ydlixd/xustack/releases" target="_blank" rel="noopener">历史版本</a>
           <a href="https://ydlixd.github.io/xustack/verify/">正品验证页</a>
         </div>
@@ -184,7 +185,7 @@
       <div class="foot">
         官方下载页：<a href="https://xustack-download.pages.dev/">xustack-download.pages.dev</a>（Cloudflare Pages）<br />
         © <span id="year"></span> 旭栈 · Xustack 产品团队<br />
-        下载数据来自 GitHub Releases，页面不收集个人身份信息。
+        下载数据来自 GitHub Releases；安装包默认经 Cloudflare 边缘节点加速，如加速下载不可用，请使用上方「GitHub 原站下载」。页面不收集个人身份信息。
       </div>
     </div>
 
@@ -193,6 +194,7 @@
         var REPO = 'ydlixd/xustack'
         var RELEASES = 'https://github.com/' + REPO + '/releases'
         var API = 'https://api.github.com/repos/' + REPO + '/releases/latest'
+        var PROXY = 'https://xustack-download.pages.dev/dl/'
         var assets = []
         var release = null
 
@@ -245,7 +247,7 @@
           var disabled = document.querySelector('[data-disabled="' + os + '"]')
           var meta = document.querySelector('[data-meta="' + os + '"]')
           if (asset) {
-            btn.href = asset.browser_download_url
+            btn.href = PROXY + encodeURIComponent(asset.name)
             btn.target = '_blank'
             btn.rel = 'noopener'
             btn.classList.remove('hidden')
@@ -295,6 +297,8 @@
           var sha = findAsset([/^SHA256SUMS\.txt$/i])
           var shaLink = document.getElementById('shaLink')
           if (sha) shaLink.href = sha.browser_download_url
+          var githubLink = document.getElementById('githubDownloadLink')
+          if (githubLink) githubLink.href = release.html_url || RELEASES + '/latest'
         }
 
         fetch(API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' })
