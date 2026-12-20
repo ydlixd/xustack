@@ -90,6 +90,7 @@
   <tbody>
     <tr><td>预置模型</td><td>20 个预置引擎全部更新为当前主流模型：Codex 推荐 <strong>GPT-6.3 Astra</strong>，DeepSeek 推荐 <strong>DeepSeek-V4.1-Flash-1214</strong>，Gemini 推荐 Gemini 4 Carbon，Claude 推荐 Claude Sonnet 5.5，Kimi 推荐 Kimi K3.1 Pro，豆包推荐豆包 2.2 Turbo，文心快码推荐 ERNIE 5.5 Flash Preview 等。</td></tr>
     <tr><td>CLI 适配</td><td>修复 Claude Code、Codex、Gemini、Qwen、Kimi、豆包、文心快码、Grok、MiniMax、Aider 等真实 CLI 的非交互参数、模型名映射与输出解析；支持第三方 OpenAI/Anthropic 兼容网关的模型与密钥沿用。</td></tr>
+    <tr><td>预置模型免登录</td><td>客户端自动探测本机 OpenAI 兼容模型网关；本机网关运行时，20 个预置引擎模型无需先登录各自 CLI 即可使用，网关不可用时回退到原 CLI 登录/API Key 流程。</td></tr>
     <tr><td>错误提示</td><td>Node 升级警告、CLI 进度等 stderr 内容不再混入回答正文；未登录、模型不可用、缺少 API Key 等错误给出可操作的中文指引。</td></tr>
     <tr><td>发布版本</td><td>发布页面支持暂停发布、继续发布、取消发布；应用退出或重新登录后未完成的发布任务自动续传；发布资产支持 Windows 与 macOS 双平台全量及各自增量包。</td></tr>
     <tr><td>下载与手册</td><td>官方下载页新增最新版操作手册下载入口，并继续提供 Windows、macOS 安装包与 SHA-256 校验信息。</td></tr>
@@ -244,12 +245,12 @@
     <tr><td>MiniMax</td><td>MiniMax-M4</td><td>MiniMax-M3.1-Flash、MiniMax-M2.7</td></tr>
   </tbody>
 </table>
-<p class="table-note">模型可用性与额度由本机 CLI 登录的账号/套餐或所配置的第三方网关决定。预置清单会随版本更新，以客户端「模型」页实际显示为准。</p>
+<p class="table-note">预置模型优先通过本机模型网关提供，无需先登录各引擎 CLI；网关不可用时才回退到对应 CLI 的账号/API Key。模型额度与可用性以网关或厂商当前配置为准；预置清单会随版本更新，以客户端「模型」页实际显示为准。</p>
 <h2 id="sec-7-2">7.2　引擎登录与模型配置</h2>
 <ul>
-  <li><strong>需先登录 CLI</strong>：Qwen、Kimi、豆包、文心快码、Claude Code、Codex、Gemini 等需要先在对应 CLI 完成登录/授权（例如 <code>qwen</code> 后执行 <code>/auth</code>、<code>kimi login</code>、<code>doubao login</code>、<code>comate login --platform saas</code>）。客户端不会代替厂商账号登录。</li>
-  <li><strong>需配置 API Key</strong>：Grok、MiniMax、Aider 等使用对应环境变量（如 <code>GROK_API_KEY</code>、<code>MINIMAX_API_KEY</code>、<code>ANTHROPIC_API_KEY</code>）或 CLI 用户设置文件。</li>
-  <li><strong>第三方网关</strong>：若本机 CLI 配置了 OpenAI/Anthropic 兼容网关（如自定义 baseURL 与模型名），客户端会沿用该网关的模型配置与密钥，避免把官方模型名发给不认识的网关。</li>
+  <li><strong>预置模型免登录</strong>：客户端会自动探测本机 OpenAI 兼容模型网关（默认 <code>http://127.0.0.1:15722/v1</code>），读取默认模型后直接调用 <code>/chat/completions</code>。只要本机网关在运行，20 个引擎的预置模型均无需先登录各自 CLI，也不依赖自定义大模型 API Key。</li>
+  <li><strong>网关不可用时回退</strong>：若本机模型网关未运行，才会回退到原 CLI 流程：Qwen、Kimi、豆包、文心快码、Claude Code、Codex、Gemini 等需先在对应 CLI 完成登录/授权（例如 <code>qwen</code> 后执行 <code>/auth</code>、<code>kimi login</code>、<code>doubao login</code>、<code>comate login --platform saas</code>）；Grok、MiniMax、Aider 等需配置对应 API Key。</li>
+  <li><strong>自定义模型优先</strong>：用户在「自定义大模型」中配置并选用的模型仍优先于预置模型；自定义模型与 API Key 仅在本机使用，不会进入安装包或增量包。</li>
 </ul>
 <h2 id="sec-7-3">7.3　模型页与自定义默认模型</h2>
 <p>打开左侧「模型」：左栏列出 20 个引擎，右侧显示该引擎的预置模型、推荐默认与额度说明。点选某个模型后保存，即成为该引擎的新建会话默认模型；也可以选择已配置的自定义大模型作为该引擎默认。若保存的模型失效，会回退到引擎推荐模型。</p>
@@ -271,8 +272,8 @@
   <tbody>
     <tr><td><code>MODEL_QUOTA_EXHAUSTED</code><br>免费额度已用尽或余额不足</td><td>厂商账户额度耗尽（HTTP 402、insufficient_quota、中文余额不足等）。请等待额度重置、充值或切换模型 / API Key。</td></tr>
     <tr><td><code>MODEL_RATE_LIMITED</code><br>请求过于频繁</td><td>触发厂商限流（HTTP 429）。请稍后重试或切换模型。</td></tr>
-    <tr><td><code>CLI_AUTH_REQUIRED</code></td><td>对应 CLI 尚未登录或缺少 API Key。按提示在终端完成登录/配置后回到客户端重试。</td></tr>
-    <tr><td><code>MODEL_NOT_AVAILABLE</code></td><td>当前账号/套餐或所配置的网关不包含所选模型。请切换可用模型或检查网关配置。</td></tr>
+    <tr><td><code>CLI_AUTH_REQUIRED</code></td><td>本机模型网关不可用且对应 CLI 尚未登录或缺少 API Key。启动本机网关，或按提示在终端完成登录/配置后重试。</td></tr>
+    <tr><td><code>MODEL_NOT_AVAILABLE</code></td><td>本机模型网关不可用，且当前 CLI 账号/套餐或所配置的网关不包含所选模型。请启动本机网关或切换可用模型。</td></tr>
     <tr><td>旧会话显示旧模型名</td><td>旧会话保存的是历史预置 ID，实际调用会自动归一到当前推荐模型；可新建会话或重新选择模型。</td></tr>
   </tbody>
 </table>
@@ -418,8 +419,8 @@
 </ul>
 <h2 id="sec-15-3">15.3　预置模型报错</h2>
 <ul>
-  <li><strong>提示未登录/未配置认证</strong>：按提示在终端运行对应 CLI 完成登录（如 <code>qwen</code> → <code>/auth</code>、<code>kimi login</code>、<code>doubao login</code>、<code>comate login --platform saas</code>），或配置对应 API Key。</li>
-  <li><strong>提示模型不可用</strong>：当前账号/套餐不包含该模型，或第三方网关不支持该模型名。请在「模型」页切换可用模型；使用第三方网关时，客户端会沿用网关配置的模型。</li>
+  <li><strong>提示未登录/未配置认证</strong>：通常是本机模型网关未运行。请先确认本机网关（如 Wetokens）已启动并监听 <code>127.0.0.1:15722</code>；若仍失败，再按提示在终端登录对应 CLI（如 <code>qwen</code> → <code>/auth</code>、<code>kimi login</code>、<code>doubao login</code>、<code>comate login --platform saas</code>）或配置 API Key。</li>
+  <li><strong>提示模型不可用</strong>：本机模型网关未运行，或当前 CLI 账号/套餐不包含该模型。请启动本机网关，或在「模型」页切换可用模型。</li>
   <li><strong>提示免费额度已用尽/请求过于频繁</strong>：厂商账户额度或限流导致，请等待重置、充值或切换模型；客户端不会用模拟回复冒充成功。</li>
   <li><strong>旧会话模型名与当前预置不同</strong>：旧会话保存的历史 ID 会自动归一到当前推荐模型，实际调用不受影响。</li>
 </ul>
