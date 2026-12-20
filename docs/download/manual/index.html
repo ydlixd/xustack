@@ -112,7 +112,7 @@
 <table>
   <thead><tr><th style="width:20%">平台</th><th style="width:38%">安装包命名</th><th>说明</th></tr></thead>
   <tbody>
-    <tr><td>Windows x64</td><td><code>Xustack-&lt;version&gt;-windows-x64.exe</code></td><td>NSIS 安装包，支持自定义安装目录、快捷方式与安装时设置登录账号。</td></tr>
+    <tr><td>Windows x64</td><td><code>Xustack-&lt;version&gt;-windows-x64.zip</code></td><td>ZIP 压缩包，解压后运行其中的 <code>.exe</code> 安装程序（NSIS），支持自定义安装目录、快捷方式与安装时设置登录账号。</td></tr>
     <tr><td>macOS aarch64</td><td><code>Xustack-&lt;version&gt;-macos-aarch64.dmg</code> / <code>.zip</code></td><td>Apple Silicon 版本；发布页有对应资产时可直接下载。未列出表示该版本尚未构建 macOS 包。</td></tr>
     <tr><td>Linux</td><td><code>Xustack-&lt;version&gt;-linux-amd64.AppImage</code></td><td>构建配置已就绪，当前下载页通常不提供，以页面显示为准。</td></tr>
   </tbody>
@@ -400,7 +400,7 @@
 <p>发布说明、改动文件、是否已推送标签等上下文会持久化到 <code>release-runs.json</code>。应用退出、重新登录或重启后，未完成的发布任务会自动续传：已推送标签的任务继续等待 CI 与上传，尚未提交的任务从安全检查点继续，暂停中的任务保持暂停，重新登录后点击「继续发布」即可。旧版本因应用退出被标记为中断的任务会在升级后自动迁移续传。</p>
 <h2 id="sec-14-5">14.5　Windows 与 macOS 发布</h2>
 <ul>
-  <li>Windows 全量：<code>Xustack-&lt;version&gt;-windows-x64.exe</code>；增量：<code>Xustack-Update-&lt;from&gt;-to-&lt;version&gt;.7z</code>；清单 <code>update.json</code>、校验 <code>SHA256SUMS.txt</code>。</li>
+<li>Windows 全量：<code>Xustack-&lt;version&gt;-windows-x64.zip</code>（解压后运行其中的安装程序）；增量：<code>Xustack-Update-&lt;from&gt;-to-&lt;version&gt;.7z</code>；清单 <code>update.json</code>、校验 <code>SHA256SUMS.txt</code>。</li>
   <li>macOS aarch64 全量：<code>Xustack-&lt;version&gt;-macos-aarch64.dmg</code> / <code>.zip</code>；增量：<code>Xustack-Update-&lt;from&gt;-to-&lt;version&gt;-macos-aarch64.zip</code>；清单 <code>update-macos.json</code>、校验 <code>SHA256SUMS-macos.txt</code>。</li>
   <li>macOS 构建必须在 macOS 构建机执行；未配置 macOS runner 时 Windows 全量+增量资产齐全仍可完成，并记录「未检测到 macOS 发布资产」警告。</li>
 </ul>
