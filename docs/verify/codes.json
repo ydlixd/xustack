@@ -1,7 +1,22 @@
 {
-  "updatedAt": "2026-12-20T03:34:55.568Z",
+  "updatedAt": "2026-12-20T05:18:52.405Z",
   "product": "Xustack",
   "codes": [
+    {
+      "code": "XS-1.3.4-20261220-OEM01-749CCB79",
+      "version": "1.3.4",
+      "buildId": "20261220-819b51",
+      "buildDate": "2026-12-20",
+      "channel": "official",
+      "channelLabel": "官方直发",
+      "status": "active",
+      "issuer": "xustack-official-ydlixd",
+      "authExpires": "2027-12-19",
+      "signatureImage": "xustack-signature.png",
+      "signatureSha256": "c3052eb54cc7bd496514eb9f8d41c5403398a78bcdb3c66ace121a42d87bbfca",
+      "signatureDate": "2026-12-19",
+      "pkgSha256": "4cd72a48c8bfc95bef014dad5c3ac9a33eeb849a421fe419bf2799a2c165b208"
+    },
     {
       "code": "XS-1.3.3-20261220-OEM01-08FF90EB",
       "version": "1.3.3",
