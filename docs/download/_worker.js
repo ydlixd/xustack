@@ -3,7 +3,7 @@ const GITHUB_API = 'https://api.github.com'
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`
 const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`
 const RELEASE_TAG_RE = /^v\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.-]+)?$/
-const INSTALLER_RE = /^(?:Xustack-\d+\.\d+\.\d+(?:-windows-(?:x64|arm64|x86)\.(?:exe|msi)|-macos-(?:aarch64|x64)\.(?:dmg|zip)|-linux-(?:amd64|x64|arm64)\.(?:AppImage|deb|rpm))|Xustack-Setup-\d+\.\d+\.\d+\.(?:exe|msi)|QianShou-Setup-\d+\.\d+\.\d+\.(?:exe|msi))$/i
+const INSTALLER_RE = /^(?:Xustack-\d+\.\d+\.\d+(?:-windows-(?:x64|arm64|x86)\.(?:exe|msi|zip)|-macos-(?:aarch64|x64)\.(?:dmg|zip)|-linux-(?:amd64|x64|arm64)\.(?:AppImage|deb|rpm))|Xustack-Setup-\d+\.\d+\.\d+\.(?:exe|msi|zip)|QianShou-Setup-\d+\.\d+\.\d+\.(?:exe|msi))$/i
 const PUBLISHED_EXTRAS = new Set(['sha256sums.txt', 'sha256sums-macos.txt'])
 const ALLOWED_HOSTS = ['github.com', 'api.github.com']
 
