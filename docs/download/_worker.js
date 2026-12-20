@@ -78,6 +78,62 @@ async function githubJson(url, token) {
   throw lastError || new Error('GitHub API request failed')
 }
 
+/**
+ * 发布节点状态轮询专用：使用 Pages Secret 中的 GitHub Token 访问 API，
+ * 避免桌面端匿名轮询共享出口 IP 而触发 HTTP 403 rate limit。
+ * 仅返回发布状态所需字段；校验文件走站内白名单下载，不返回仓库/源码或其它附件地址。
+ */
+async function releaseStatus(tag, token, origin) {
+  if (!RELEASE_TAG_RE.test(tag)) return errorResponse('Not Found', 404)
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'Xustack-Download-Proxy/1.0',
+    'X-GitHub-Api-Version': '2022-11-28'
+  }
+  if (token) headers.Authorization = `Bearer ${token}`
+  let lastError = null
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const res = await fetch(`${GITHUB_API}/repos/${REPO}/releases/tags/${encodeURIComponent(tag)}`, { headers })
+      if (res.status === 404) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
+      if (res.ok) {
+        const release = await res.json()
+        const assets = Array.isArray(release.assets) ? release.assets : []
+        const payload = {
+          tag_name: release.tag_name,
+          name: release.name || release.tag_name,
+          draft: !!release.draft,
+          assets: assets
+            .filter((asset) => asset && typeof asset.name === 'string')
+            .map((asset) => ({
+              name: asset.name,
+              size: Number(asset.size) || 0,
+              state: asset.state || 'uploaded',
+              digest: typeof asset.digest === 'string' ? asset.digest : undefined,
+              // 仅校验文件可经站内白名单读取；其它附件的 GitHub 地址不下发给客户端。
+              ...(String(asset.name).toLowerCase() === 'sha256sums.txt'
+                ? { browser_download_url: `${origin}/dl/${encodeURIComponent(tag)}/SHA256SUMS.txt` }
+                : {})
+            }))
+        }
+        return new Response(JSON.stringify(payload), {
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff'
+          }
+        })
+      }
+      lastError = new Error(`GitHub API HTTP ${res.status}`)
+      if (res.status < 500 && res.status !== 429 && res.status !== 403) break
+    } catch (e) {
+      lastError = e
+    }
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)))
+  }
+  throw lastError || new Error('GitHub API request failed')
+}
+
 function jsonResponse(data, ttlSeconds = 300) {
   return new Response(JSON.stringify(data), {
     headers: {
@@ -225,6 +281,17 @@ export default {
       } catch (e) {
         console.warn('[download-proxy] releases failed:', e instanceof Error ? e.message : String(e))
         return errorResponse('版本信息暂时不可用，请稍后重试', 502)
+      }
+    }
+
+    if (url.pathname === '/api/release-status') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse('Method Not Allowed', 405)
+      const tag = url.searchParams.get('tag') || ''
+      try {
+        return await releaseStatus(tag, token, url.origin)
+      } catch (e) {
+        console.warn('[download-proxy] release-status failed:', e instanceof Error ? e.message : String(e))
+        return errorResponse('发布状态暂时不可用，请稍后重试', 502)
       }
     }
 
