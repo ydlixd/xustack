@@ -73,6 +73,15 @@
       .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
       .links a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 11px; text-decoration: none; }
       .links a:hover { border-color: #b9c2f5; color: var(--indigo); }
+      .manual-card { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 20px; border: 1px solid #dfe3ff; border-radius: 16px; background: linear-gradient(135deg, #f7f8ff, #eef1ff); }
+      .manual-card .manual-info { min-width: 0; }
+      .manual-card .manual-kicker { display: inline-block; font-size: 9.5px; font-weight: 700; letter-spacing: .8px; color: var(--indigo); margin-bottom: 5px; }
+      .manual-card h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.2px; }
+      .manual-card p { margin: 0; font-size: 11px; line-height: 1.7; color: var(--muted); }
+      .manual-card .manual-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+      .manual-btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #c9d0fb; background: #fff; color: var(--indigo); font-size: 11.5px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+      .manual-btn.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+      .manual-btn:hover { filter: brightness(.97); }
       .foot { margin-top: 18px; text-align: center; font-size: 10.5px; line-height: 1.8; color: var(--muted); }
       .foot a { color: var(--indigo); text-decoration: none; }
       .foot a:hover { text-decoration: underline; }
@@ -97,6 +106,7 @@
         .cards { grid-template-columns: 1fr; }
         .hero { padding: 20px; }
         .top { align-items: flex-start; }
+        .manual-card { flex-direction: column; align-items: flex-start; }
       }
     </style>
   </head>
@@ -111,6 +121,7 @@
           </div>
         </div>
         <nav>
+          <a href="manual/">操作手册</a>
           <a href="https://xustack-download.pages.dev/verify/">正品验证</a>
           <a href="#history">历史版本与更新记录</a>
         </nav>
@@ -186,8 +197,21 @@
 
         <div class="links">
           <a id="shaLink" href="#" target="_blank" rel="noopener">SHA256SUMS</a>
+          <a href="manual/xustack-manual-v1.3.6.pdf">操作手册 PDF</a>
           <a href="#history">历史版本与更新记录</a>
           <a href="https://xustack-download.pages.dev/verify/">正品验证页</a>
+        </div>
+      </section>
+
+      <section class="manual-card" id="manual">
+        <div class="manual-info">
+          <span class="manual-kicker">USER MANUAL · V1.3.6</span>
+          <h2>旭栈 · Xustack 用户操作手册</h2>
+          <p>覆盖下载安装、20 个预置引擎与推荐模型、会话与运行模式、工作流编排、知识库、自动更新、本地发布与常见问题，共 25 页。</p>
+        </div>
+        <div class="manual-actions">
+          <a class="manual-btn primary" href="manual/xustack-manual-v1.3.6.pdf" download>下载操作手册 PDF</a>
+          <a class="manual-btn" href="manual/">在线阅读</a>
         </div>
       </section>
 
