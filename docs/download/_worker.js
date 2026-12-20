@@ -4,7 +4,7 @@ const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`
 const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`
 const RELEASE_TAG_RE = /^v\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.-]+)?$/
 const INSTALLER_RE = /^(?:Xustack-\d+\.\d+\.\d+(?:-windows-(?:x64|arm64|x86)\.(?:exe|msi)|-macos-(?:aarch64|x64)\.(?:dmg|zip)|-linux-(?:amd64|x64|arm64)\.(?:AppImage|deb|rpm))|Xustack-Setup-\d+\.\d+\.\d+\.(?:exe|msi)|QianShou-Setup-\d+\.\d+\.\d+\.(?:exe|msi))$/i
-const PUBLISHED_EXTRAS = new Set(['sha256sums.txt'])
+const PUBLISHED_EXTRAS = new Set(['sha256sums.txt', 'sha256sums-macos.txt'])
 const ALLOWED_HOSTS = ['github.com', 'api.github.com']
 
 function isAllowedHost(hostname) {
@@ -112,8 +112,8 @@ async function releaseStatus(tag, token, origin) {
               state: asset.state || 'uploaded',
               digest: typeof asset.digest === 'string' ? asset.digest : undefined,
               // 仅校验文件可经站内白名单读取；其它附件的 GitHub 地址不下发给客户端。
-              ...(String(asset.name).toLowerCase() === 'sha256sums.txt'
-                ? { browser_download_url: `${origin}/dl/${encodeURIComponent(tag)}/SHA256SUMS.txt` }
+              ...(PUBLISHED_EXTRAS.has(String(asset.name).toLowerCase())
+                ? { browser_download_url: `${origin}/dl/${encodeURIComponent(tag)}/${encodeURIComponent(String(asset.name))}` }
                 : {})
             }))
         }
