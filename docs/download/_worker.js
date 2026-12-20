@@ -25,6 +25,7 @@ function installersFor(release) {
     .map((asset) => ({
       name: asset.name,
       size: Number(asset.size) || 0,
+      digest: typeof asset.digest === 'string' ? asset.digest.replace(/^sha256:/i, '') : undefined,
       download: `/dl/${encodeURIComponent(release.tag_name)}/${encodeURIComponent(asset.name)}`
     }))
 }
