@@ -260,22 +260,68 @@ function errorResponse(message, status = 502) {
   })
 }
 
-// 下载次数只按「版本 + 安装包文件名」聚合，不记录 IP、Cookie 或任何个人标识。
+// 下载统计只保存「版本 + 安装包文件名」的累计次数，以及每次完整下载的服务器时间与
+// Cloudflare 边缘提供的粗略地区（国家 / 地区 / 城市）。不保存 IP、Cookie、UA 或设备标识。
 function isCountableInstaller(name) {
   return INSTALLER_RE.test(String(name || ''))
 }
 
-async function recordDownload(env, tag, name) {
+const DOWNLOAD_COUNT_SQL =
+  'INSERT INTO download_counts (tag, name, downloads, updated_at) VALUES (?, ?, 1, ?) ' +
+  'ON CONFLICT(tag, name) DO UPDATE SET downloads = downloads + 1, updated_at = excluded.updated_at'
+const DOWNLOAD_EVENT_SQL =
+  'INSERT INTO download_events (tag, name, downloaded_at, country, region, city) VALUES (?, ?, ?, ?, ?, ?)'
+
+function cleanCfText(value, maxLength) {
+  return String(value == null ? '' : value)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength)
+}
+
+/** 仅读取 Cloudflare 提供的粗粒度地理字段；不在任何表中保存 IP、ASN、坐标或设备标识。 */
+function requestLocation(request) {
+  let cf = null
+  try {
+    cf = request && request.cf && typeof request.cf === 'object' ? request.cf : null
+  } catch {
+    cf = null
+  }
+  let headerCountry = ''
+  try {
+    headerCountry = request && request.headers && typeof request.headers.get === 'function' ? request.headers.get('cf-ipcountry') || '' : ''
+  } catch {
+    headerCountry = ''
+  }
+  const rawCountry = cleanCfText((cf && cf.country) || headerCountry, 2).toUpperCase()
+  const country = /^[A-Z0-9]{2}$/.test(rawCountry) ? rawCountry : ''
+  const region = cleanCfText(cf && (cf.region || cf.regionCode), 80)
+  const city = cleanCfText(cf && cf.city, 80)
+  return { country, region, city }
+}
+
+async function recordDownload(env, tag, name, request) {
   const db = env && env.DOWNLOAD_STATS
   if (!db || typeof db.prepare !== 'function' || !isCountableInstaller(name)) return false
+  const at = new Date().toISOString()
+  const location = requestLocation(request)
   try {
-    await db
-      .prepare(
-        'INSERT INTO download_counts (tag, name, downloads, updated_at) VALUES (?, ?, 1, ?) ' +
-          'ON CONFLICT(tag, name) DO UPDATE SET downloads = downloads + 1, updated_at = excluded.updated_at'
-      )
-      .bind(tag, name, new Date().toISOString())
-      .run()
+    const countOnly = () => db.prepare(DOWNLOAD_COUNT_SQL).bind(tag, name, at).run()
+    const eventStmt = () =>
+      db.prepare(DOWNLOAD_EVENT_SQL).bind(tag, name, at, location.country, location.region, location.city)
+    if (typeof db.batch === 'function') {
+      // 次数与明细在同一批事务中写入。若明细表尚未迁移，则至少保留累计次数，不影响后续下载。
+      try {
+        await db.batch([db.prepare(DOWNLOAD_COUNT_SQL).bind(tag, name, at), eventStmt()])
+        return true
+      } catch (e) {
+        console.warn('[download-stats] detail write failed, falling back to count only:', e instanceof Error ? e.message : String(e))
+        await countOnly()
+        return true
+      }
+    }
+    await countOnly()
+    await eventStmt().run()
     return true
   } catch (e) {
     // 统计失败绝不能影响安装包下载。
@@ -294,10 +340,83 @@ function statsResponse(data) {
   })
 }
 
+const DOWNLOAD_EVENT_LIMIT = 50
+const DOWNLOAD_LOCATION_LIMIT = 12
+
+function publicDownloadEvent(row) {
+  const tag = String((row && row.tag) || '')
+  const name = String((row && row.name) || '')
+  const at = String((row && row.downloaded_at) || '').slice(0, 40)
+  if (!tag || !at || !isCountableInstaller(name)) return null
+  const country = cleanCfText(row && row.country, 2).toUpperCase()
+  return {
+    at,
+    tag,
+    name,
+    country: /^[A-Z0-9]{2}$/.test(country) ? country : '',
+    region: cleanCfText(row && row.region, 80),
+    city: cleanCfText(row && row.city, 80)
+  }
+}
+
+/**
+ * 下载动态：最近 50 次完整下载的时间 / 版本 / 安装包 / 粗略地区，以及来源地区计数。
+ * 旧版聚合数据没有逐条时间与地点，明确返回 detailAvailable=false 而不是伪造明细。
+ */
+async function readDownloadDetails(db) {
+  try {
+    const eventsResult = await db
+      .prepare(
+        'SELECT tag, name, downloaded_at, country, region, city FROM download_events ' +
+          'ORDER BY downloaded_at DESC, id DESC LIMIT ' + DOWNLOAD_EVENT_LIMIT
+      )
+      .all()
+    const eventRows = Array.isArray(eventsResult && eventsResult.results) ? eventsResult.results : []
+    const events = eventRows.map(publicDownloadEvent).filter(Boolean)
+    const locationsResult = await db
+      .prepare(
+        'SELECT country, region, city, COUNT(*) AS downloads FROM download_events ' +
+          'GROUP BY country, region, city ORDER BY downloads DESC, country ASC, region ASC, city ASC LIMIT ' + DOWNLOAD_LOCATION_LIMIT
+      )
+      .all()
+    const locationRows = Array.isArray(locationsResult && locationsResult.results) ? locationsResult.results : []
+    const locations = locationRows
+      .map((row) => {
+        const downloads = Math.max(0, Number(row && row.downloads) || 0)
+        if (downloads <= 0) return null
+        const country = cleanCfText(row && row.country, 2).toUpperCase()
+        return {
+          country: /^[A-Z0-9]{2}$/.test(country) ? country : '',
+          region: cleanCfText(row && row.region, 80),
+          city: cleanCfText(row && row.city, 80),
+          downloads
+        }
+      })
+      .filter(Boolean)
+    const countResult = await db.prepare('SELECT COUNT(*) AS total FROM download_events').all()
+    const countRows = Array.isArray(countResult && countResult.results) ? countResult.results : []
+    const eventsTotal = Math.max(0, Number(countRows[0] && countRows[0].total) || 0)
+    return { events, locations, eventsTotal, detailAvailable: true }
+  } catch (e) {
+    console.warn('[download-stats] detail query failed:', e instanceof Error ? e.message : String(e))
+    return { events: [], locations: [], eventsTotal: 0, detailAvailable: false }
+  }
+}
+
 async function downloadStats(env) {
   const db = env && env.DOWNLOAD_STATS
   if (!db || typeof db.prepare !== 'function') {
-    return { available: false, total: 0, updatedAt: '', assets: [], releases: [] }
+    return {
+      available: false,
+      total: 0,
+      updatedAt: '',
+      assets: [],
+      releases: [],
+      events: [],
+      locations: [],
+      eventsTotal: 0,
+      detailAvailable: false
+    }
   }
   const result = await db
     .prepare('SELECT tag, name, downloads, updated_at FROM download_counts ORDER BY downloads DESC, tag DESC, name ASC')
@@ -321,7 +440,8 @@ async function downloadStats(env) {
   const releases = Array.from(byRelease, ([tag, downloads]) => ({ tag, downloads })).sort((a, b) =>
     b.tag.localeCompare(a.tag, undefined, { numeric: true })
   )
-  return { available: true, total, updatedAt, assets, releases }
+  const details = await readDownloadDetails(db)
+  return { available: true, total, updatedAt, assets, releases, ...details }
 }
 
 export default {
@@ -417,7 +537,7 @@ export default {
         !request.headers.get('Range') &&
         isCountableInstaller(assetName)
       if (countable) {
-        const pending = recordDownload(env, assetTag, assetName)
+        const pending = recordDownload(env, assetTag, assetName, request)
         if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(pending)
         else await pending
       }
