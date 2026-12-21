@@ -260,6 +260,70 @@ function errorResponse(message, status = 502) {
   })
 }
 
+// 下载次数只按「版本 + 安装包文件名」聚合，不记录 IP、Cookie 或任何个人标识。
+function isCountableInstaller(name) {
+  return INSTALLER_RE.test(String(name || ''))
+}
+
+async function recordDownload(env, tag, name) {
+  const db = env && env.DOWNLOAD_STATS
+  if (!db || typeof db.prepare !== 'function' || !isCountableInstaller(name)) return false
+  try {
+    await db
+      .prepare(
+        'INSERT INTO download_counts (tag, name, downloads, updated_at) VALUES (?, ?, 1, ?) ' +
+          'ON CONFLICT(tag, name) DO UPDATE SET downloads = downloads + 1, updated_at = excluded.updated_at'
+      )
+      .bind(tag, name, new Date().toISOString())
+      .run()
+    return true
+  } catch (e) {
+    // 统计失败绝不能影响安装包下载。
+    console.warn('[download-stats] record failed:', e instanceof Error ? e.message : String(e))
+    return false
+  }
+}
+
+function statsResponse(data) {
+  return new Response(JSON.stringify(data), {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    }
+  })
+}
+
+async function downloadStats(env) {
+  const db = env && env.DOWNLOAD_STATS
+  if (!db || typeof db.prepare !== 'function') {
+    return { available: false, total: 0, updatedAt: '', assets: [], releases: [] }
+  }
+  const result = await db
+    .prepare('SELECT tag, name, downloads, updated_at FROM download_counts ORDER BY downloads DESC, tag DESC, name ASC')
+    .all()
+  const rows = Array.isArray(result && result.results) ? result.results : []
+  const byRelease = new Map()
+  const assets = []
+  let total = 0
+  let updatedAt = ''
+  for (const row of rows) {
+    const tag = String((row && row.tag) || '')
+    const name = String((row && row.name) || '')
+    const downloads = Math.max(0, Number(row && row.downloads) || 0)
+    const updated = String((row && row.updated_at) || '')
+    if (!tag || !isCountableInstaller(name) || downloads <= 0) continue
+    total += downloads
+    byRelease.set(tag, (byRelease.get(tag) || 0) + downloads)
+    assets.push({ tag, name, downloads, updatedAt: updated })
+    if (updated > updatedAt) updatedAt = updated
+  }
+  const releases = Array.from(byRelease, ([tag, downloads]) => ({ tag, downloads })).sort((a, b) =>
+    b.tag.localeCompare(a.tag, undefined, { numeric: true })
+  )
+  return { available: true, total, updatedAt, assets, releases }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
@@ -293,6 +357,16 @@ export default {
       } catch (e) {
         console.warn('[download-proxy] release-status failed:', e instanceof Error ? e.message : String(e))
         return errorResponse('发布状态暂时不可用，请稍后重试', 502)
+      }
+    }
+
+    if (url.pathname === '/api/download-stats') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse('Method Not Allowed', 405)
+      try {
+        return statsResponse(await downloadStats(env))
+      } catch (e) {
+        console.warn('[download-stats] query failed:', e instanceof Error ? e.message : String(e))
+        return errorResponse('下载统计暂时不可用，请稍后重试', 502)
       }
     }
 
@@ -336,6 +410,17 @@ export default {
     }
 
     if (upstream.ok || upstream.status === 206) {
+      // 只统计真正开始下载完整安装包的 GET 请求；HEAD、Range 续传/分片、校验文件与非安装包均不计数。
+      const countable =
+        request.method === 'GET' &&
+        upstream.status === 200 &&
+        !request.headers.get('Range') &&
+        isCountableInstaller(assetName)
+      if (countable) {
+        const pending = recordDownload(env, assetTag, assetName)
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(pending)
+        else await pending
+      }
       const headers = new Headers()
       for (const key of [
         'content-type',
