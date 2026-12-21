@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>下载 · 旭栈 Xustack</title>
+    <title>下载 · 旭栈 Dawnstack</title>
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="旭栈 Xustack 官方下载页：自动识别你的系统，提供 Windows、macOS、Linux 安装包与 SHA-256 校验信息。" />
+    <meta name="description" content="旭栈 Dawnstack 官方下载页：自动识别你的系统，提供 Windows、macOS、Linux 安装包与 SHA-256 校验信息。" />
     <style>
       :root {
         --ink: #0b1026;
@@ -114,9 +114,9 @@
     <div class="wrap">
       <div class="top">
         <div class="brand">
-          <img src="xustack-64.png" alt="旭栈 Xustack" />
+          <img src="dawnstack-64.png" alt="旭栈 Dawnstack" />
           <div>
-            <b>旭栈 · Xustack</b>
+            <b>旭栈 · Dawnstack</b>
             <span>官方下载 · 正品溯源</span>
           </div>
         </div>
@@ -128,7 +128,7 @@
       </div>
 
       <section class="hero">
-        <h1>下载旭栈 · Xustack</h1>
+        <h1>下载旭栈 · Dawnstack</h1>
         <p>
           请从本页或官方 Release 下载安装包。页面会自动识别你的系统并高亮对应按钮；安装包内置正品溯源清单，
           可在客户端「关于」页查看防伪溯源码，并在官网验证页核对。
@@ -197,7 +197,7 @@
 
         <div class="links">
           <a id="shaLink" href="#" target="_blank" rel="noopener">SHA256SUMS</a>
-          <a href="manual/xustack-manual-v1.3.6.pdf">操作手册 PDF</a>
+          <a href="manual/dawnstack-manual-v1.3.6.pdf">操作手册 PDF</a>
           <a href="#history">历史版本与更新记录</a>
           <a href="https://xustack-download.pages.dev/verify/">正品验证页</a>
         </div>
@@ -206,11 +206,11 @@
       <section class="manual-card" id="manual">
         <div class="manual-info">
           <span class="manual-kicker">USER MANUAL · V1.3.6</span>
-          <h2>旭栈 · Xustack 用户操作手册</h2>
+          <h2>旭栈 · Dawnstack 用户操作手册</h2>
           <p>覆盖下载安装、20 个预置引擎与推荐模型（本机网关免登录）、会话与运行模式、工作流编排、知识库、自动更新、本地发布与常见问题，共 26 页。</p>
         </div>
         <div class="manual-actions">
-          <a class="manual-btn primary" href="manual/xustack-manual-v1.3.6.pdf" download>下载操作手册 PDF</a>
+          <a class="manual-btn primary" href="manual/dawnstack-manual-v1.3.6.pdf" download>下载操作手册 PDF</a>
           <a class="manual-btn" href="manual/">在线阅读</a>
         </div>
       </section>
@@ -222,13 +222,13 @@
       </section>
 
       <div class="note">
-        <b>安全提示：</b>官方安装包命名格式为 <code>Xustack-{version}-{os}-{arch}.{ext}</code>。下载后请核对历史版本列表中的
+        <b>安全提示：</b>官方安装包命名格式为 <code>Dawnstack-{version}-{os}-{arch}.{ext}</code>。下载后请核对历史版本列表中的
         <code>SHA256SUMS</code>；安装后可在客户端「关于」页查看防伪溯源码，并通过
         <a href="https://xustack-download.pages.dev/verify/">正品验证页</a> 核对签发记录。若页面未能识别你的系统，可手动选择对应平台。
       </div>
 
       <div class="foot">
-        © <span id="year"></span> 旭栈 · Xustack 产品团队<br />
+        © <span id="year"></span> 旭栈 · Dawnstack 产品团队<br />
         官网：<a href="https://xustack-download.pages.dev/">xustack-download.pages.dev</a>（Cloudflare 加速下载）<br />
         下载数据来自官方发布记录，页面不收集个人身份信息。
       </div>
@@ -237,7 +237,7 @@
     <script>
       (function () {
         // 官方 Cloudflare 站点使用同源 API；旧 GitHub Pages 镜像也指向官方接口，不再直连 GitHub
-        var SITE = /(^|\.)xustack-download\.pages\.dev$/i.test(location.hostname)
+        var SITE = /(^|\.)dawnstack-download\.pages\.dev$/i.test(location.hostname)
           ? location.origin
           : 'https://xustack-download.pages.dev'
         var API = SITE + '/api/latest'
@@ -293,9 +293,9 @@
         }
 
         var assetPatterns = {
-          windows: [/^Xustack-.*-windows-x64\.(zip|exe|msi)$/i, /^Xustack-.*-windows-.*\.(zip|exe|msi)$/i],
-          macos: [/^Xustack-.*-macos-aarch64\.dmg$/i, /^Xustack-.*-macos-.*\.dmg$/i, /^Xustack-.*-macos-aarch64\.zip$/i],
-          linux: [/^Xustack-.*-linux-amd64\.AppImage$/i, /^Xustack-.*-linux-.*\.AppImage$/i]
+          windows: [/^Dawnstack-.*-windows-x64\.(zip|exe|msi)$/i, /^Dawnstack-.*-windows-.*\.(zip|exe|msi)$/i],
+          macos: [/^Dawnstack-.*-macos-aarch64\.dmg$/i, /^Dawnstack-.*-macos-.*\.dmg$/i, /^Dawnstack-.*-macos-aarch64\.zip$/i],
+          linux: [/^Dawnstack-.*-linux-amd64\.AppImage$/i, /^Dawnstack-.*-linux-.*\.AppImage$/i]
         }
 
         function applyAsset(os, asset) {
