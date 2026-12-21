@@ -50,6 +50,9 @@
       .pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 8px; background: var(--paper); color: var(--text); font-size: 11px; font-weight: 650; }
       .pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
       .pill.warn i { background: var(--amber); }
+      .download-stat-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 8px; background: #e9f7f1; color: #167a5b; font-size: 11px; font-weight: 650; white-space: nowrap; }
+      .download-stat-chip b { font-family: var(--mono); font-size: 11.5px; }
+      .download-stat-chip.unavailable { background: var(--paper); color: var(--muted); font-weight: 500; }
       .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
       .card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); transition: .18s; }
       .card.detected { background: #fff; border-color: rgba(74, 87, 214, .45); box-shadow: 0 0 0 4px rgba(74, 87, 214, .08), 0 16px 36px rgba(74, 87, 214, .10); }
@@ -93,9 +96,11 @@
       .release-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
       .release-head b { font-size: 13px; }
       .release-head span { font-size: 10.5px; color: var(--muted); }
+      .release-head .release-total { margin-left: auto; color: #167a5b; font-weight: 650; }
       .release-downloads { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
       .mini-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 10.5px; text-decoration: none; }
       .mini-btn:hover { border-color: #b9c2f5; color: var(--indigo); }
+      .mini-stat { margin-left: 4px; font-family: var(--mono); font-size: 9.5px; opacity: .82; }
       .mini-btn.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
       .mini-btn.primary:hover { background: #3d49c4; color: #fff; }
       .release-notes summary { cursor: pointer; font-size: 10.5px; color: var(--indigo); }
@@ -136,6 +141,7 @@
         <div class="latest">
           <span class="pill" id="versionPill"><i></i>正在读取最新版本…</span>
           <span id="releaseMeta"></span>
+          <span class="download-stat-chip hidden" id="downloadTotal" title="仅统计通过官方下载站下载的安装包，不记录个人信息"></span>
           <a id="releaseNotesLink" href="#history">查看更新说明</a>
         </div>
 
@@ -217,7 +223,7 @@
 
       <section class="history" id="history">
         <h2>历史版本与更新记录</h2>
-        <p class="history-desc">此处列出各个已发布版本的安装包与更新说明，安装包均通过官方站内下载服务获取。</p>
+        <p class="history-desc">此处列出各个已发布版本的安装包与更新说明，安装包均通过官方站内下载服务获取；下载次数按版本与安装包累计，不记录个人信息。</p>
         <div id="historyList" class="history-empty">正在读取历史版本…</div>
       </section>
 
@@ -230,7 +236,7 @@
       <div class="foot">
         © <span id="year"></span> 旭栈 · Dawnstack 产品团队<br />
         官网：<a href="https://xustack-download.pages.dev/">xustack-download.pages.dev</a>（Cloudflare 加速下载）<br />
-        下载数据来自官方发布记录，页面不收集个人身份信息。
+        下载数据来自官方发布记录；下载次数仅按版本与安装包汇总，页面不收集个人身份信息。
       </div>
     </div>
 
@@ -242,8 +248,13 @@
           : 'https://xustack-download.pages.dev'
         var API = SITE + '/api/latest'
         var RELEASES_API = SITE + '/api/releases'
+        var DOWNLOAD_STATS_API = SITE + '/api/download-stats'
         var assets = []
         var release = null
+        var releasesData = []
+        var downloadStats = null
+        var statsByAsset = {}
+        var statsByRelease = {}
 
         document.getElementById('year').textContent = new Date().getFullYear()
 
@@ -290,6 +301,34 @@
             }
           }
           return null
+        }
+
+        function formatCount(value) {
+          var n = Math.max(0, Number(value) || 0)
+          return n.toLocaleString('zh-CN')
+        }
+
+        function applyStats(data) {
+          statsByAsset = {}
+          statsByRelease = {}
+          downloadStats = data && typeof data === 'object' ? data : { available: false }
+          if (downloadStats.available) {
+            ;(downloadStats.assets || []).forEach(function (item) {
+              statsByAsset[item.tag + '\n' + item.name] = Number(item.downloads) || 0
+            })
+            ;(downloadStats.releases || []).forEach(function (item) {
+              statsByRelease[item.tag] = Number(item.downloads) || 0
+            })
+          }
+          var chip = document.getElementById('downloadTotal')
+          chip.classList.remove('hidden')
+          if (downloadStats.available) {
+            chip.classList.remove('unavailable')
+            chip.innerHTML = '累计下载 <b>' + escapeHtml(formatCount(downloadStats.total)) + '</b> 次'
+          } else {
+            chip.classList.add('unavailable')
+            chip.textContent = '下载统计暂不可用'
+          }
         }
 
         var assetPatterns = {
@@ -365,17 +404,22 @@
           box.innerHTML = releases.map(function (item) {
             var downloads = (item.assets || []).map(function (asset, idx) {
               var label = idx === 0 && /\.(exe|zip|msi)$/i.test(asset.name) ? (/\.zip$/i.test(asset.name) ? '下载安装包（ZIP）' : '下载安装包') : asset.name
-              return '<a class="mini-btn' + (idx === 0 ? ' primary' : '') + '" href="' + escapeHtml(SITE + asset.download) + '">' + escapeHtml(label) + '</a>'
+              var count = downloadStats && downloadStats.available ? statsByAsset[item.tag + '\n' + asset.name] || 0 : 0
+              return '<a class="mini-btn' + (idx === 0 ? ' primary' : '') + '" href="' + escapeHtml(SITE + asset.download) + '">' + escapeHtml(label) +
+                (count > 0 ? '<span class="mini-stat">' + escapeHtml(formatCount(count)) + ' 次</span>' : '') + '</a>'
             })
             if (item.checksum && item.checksum.download) {
               downloads.push('<a class="mini-btn" href="' + escapeHtml(SITE + item.checksum.download) + '">SHA256SUMS</a>')
             }
             var notes = String(item.notes || '').trim()
+            var releaseTotal = downloadStats && downloadStats.available ? statsByRelease[item.tag] || 0 : 0
             return (
               '<div class="release-row" id="release-' + escapeHtml(item.tag) + '">' +
                 '<div class="release-head"><b>v' + escapeHtml(String(item.tag || '').replace(/^v/i, '')) + '</b>' +
                 '<span>' + escapeHtml(item.name || '') + '</span>' +
-                '<span>' + escapeHtml(formatDate(item.publishedAt)) + '</span></div>' +
+                '<span>' + escapeHtml(formatDate(item.publishedAt)) + '</span>' +
+                (releaseTotal > 0 ? '<span class="release-total">累计 ' + escapeHtml(formatCount(releaseTotal)) + ' 次下载</span>' : '') +
+                '</div>' +
                 (downloads.length ? '<div class="release-downloads">' + downloads.join('') + '</div>' : '') +
                 (notes ? '<details class="release-notes"><summary>更新记录</summary><pre>' + escapeHtml(notes) + '</pre></details>' : '') +
               '</div>'
@@ -404,10 +448,26 @@
             return res.json()
           })
           .then(function (data) {
-            renderHistory(Array.isArray(data.releases) ? data.releases : [])
+            releasesData = Array.isArray(data.releases) ? data.releases : []
+            renderHistory(releasesData)
           })
           .catch(function () {
+            releasesData = []
             renderHistory([])
+          })
+
+        fetch(DOWNLOAD_STATS_API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status)
+            return res.json()
+          })
+          .then(function (data) {
+            applyStats(data)
+            if (releasesData.length > 0) renderHistory(releasesData)
+          })
+          .catch(function () {
+            applyStats({ available: false })
+            if (releasesData.length > 0) renderHistory(releasesData)
           })
       })()
     </script>
