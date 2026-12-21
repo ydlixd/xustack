@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-21",
+  "categories": [
+    { "id": "all", "label": "全部产品" },
+    { "id": "ai-collaboration", "label": "AI 协作" },
+    { "id": "developer-tools", "label": "研发工具" }
+  ],
+  "products": [
+    {
+      "id": "dawnstack",
+      "order": 1,
+      "name": "Dawnstack",
+      "tagline": "多 Agent 协作桌面客户端",
+      "category": "ai-collaboration",
+      "categoryLabel": "AI 协作",
+      "icon": "dawnstack",
+      "accent": "indigo",
+      "featured": true,
+      "badge": "旗舰产品",
+      "description": "把需求分析、方案设计、代码实现与测试验证放进同一个工作台。内置 20 个预置引擎，支持多模型协作、知识库与工作流。",
+      "versionSource": "latest",
+      "downloadMatch": [
+        "^Dawnstack-.*-windows-(?:x64|arm64|x86)\\.(?:zip|exe|msi)$",
+        "^Dawnstack-.*-macos-(?:aarch64|x64)\\.(?:dmg|zip)$",
+        "^Dawnstack-.*-linux-(?:amd64|x64|arm64)\\.(?:AppImage|deb|rpm)$",
+        "^Dawnstack-Setup-.*\\.(?:exe|msi|zip)$",
+        "^QianShou-Setup-.*\\.(?:exe|msi)$"
+      ],
+      "channels": [
+        {
+          "id": "windows",
+          "os": "windows",
+          "name": "Windows",
+          "detail": "Windows 10 / 11 · 64 位",
+          "buttonLabel": "下载 Windows 版",
+          "anchor": "windows",
+          "patterns": [
+            "^Dawnstack-.*-windows-x64\\.(?:zip|exe|msi)$",
+            "^Dawnstack-.*-windows-.*\\.(?:zip|exe|msi)$"
+          ]
+        },
+        {
+          "id": "macos",
+          "os": "macos",
+          "name": "macOS",
+          "detail": "Apple Silicon · aarch64",
+          "buttonLabel": "下载 macOS 版",
+          "anchor": "macos",
+          "patterns": [
+            "^Dawnstack-.*-macos-aarch64\\.dmg$",
+            "^Dawnstack-.*-macos-.*\\.dmg$",
+            "^Dawnstack-.*-macos-aarch64\\.zip$"
+          ]
+        },
+        {
+          "id": "linux",
+          "os": "linux",
+          "name": "Linux",
+          "detail": "x86_64 · AppImage",
+          "buttonLabel": "下载 Linux 版",
+          "anchor": "linux",
+          "patterns": [
+            "^Dawnstack-.*-linux-amd64\\.AppImage$",
+            "^Dawnstack-.*-linux-.*\\.AppImage$"
+          ]
+        }
+      ],
+      "manual": {
+        "title": "Dawnstack 用户操作手册",
+        "version": "V1.3.9",
+        "description": "覆盖下载安装、预置引擎与推荐模型、汇智厅、工作流、知识库、自动更新与正品溯源，以及常见问题。",
+        "pdf": "manual/dawnstack-manual-v1.3.9.pdf",
+        "online": "manual/"
+      }
+    },
+    {
+      "id": "codeguard",
+      "order": 2,
+      "name": "码盾 CodeGuard",
+      "tagline": "代码审计平台",
+      "category": "developer-tools",
+      "categoryLabel": "研发工具",
+      "icon": "codeguard",
+      "accent": "coral",
+      "featured": false,
+      "badge": "离线单机版",
+      "description": "面向 Windows 的代码安全审计工具。本地运行、开箱即用，帮助团队更系统地发现与管理代码风险。",
+      "versionSource": "fixed",
+      "version": "V2.1.0",
+      "downloadMatch": ["^cpcm-windows-x64\\.zip$"],
+      "channels": [
+        {
+          "id": "windows",
+          "os": "windows",
+          "name": "Windows x64",
+          "detail": "离线单机版 · 解压即用",
+          "buttonLabel": "下载 Windows 安装包",
+          "linkId": "codeguardDownload",
+          "asset": {
+            "tag": "v1.3.11",
+            "name": "cpcm-windows-x64.zip"
+          },
+          "sizeLabel": "约 82.4 MB"
+        }
+      ],
+      "installTip": {
+        "title": "安装提示",
+        "steps": [
+          "解压压缩包，双击 service-start.bat",
+          "浏览器访问 http://127.0.0.1:8887",
+          "按页面提示完成激活并开始使用"
+        ]
+      },
+      "manual": {
+        "title": "码盾 CodeGuard 安装部署与操作手册",
+        "version": "V2.1.0",
+        "pages": 45,
+        "description": "45 页完整手册，覆盖安装部署、补丁更新与按功能模块的操作步骤，适合实施人员与日常使用人员查阅。",
+        "pdf": "manual/codeguard-manual-v2.1.0.pdf",
+        "coverSeries": "CODEGUARD MANUAL",
+        "coverName": "码盾",
+        "coverTitle": "CodeGuard 操作手册",
+        "theme": "coral"
+      }
+    }
+  ]
+}
