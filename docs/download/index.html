@@ -148,6 +148,36 @@
       .activity-table td.place.unknown { color: var(--muted); font-style: normal; }
       .activity-table td.activity-empty { padding: 23px 14px; text-align: center; color: var(--muted); font-size: 11px; line-height: 1.7; }
       .activity-foot { margin-top: 9px; color: var(--muted); font-size: 9.5px; line-height: 1.7; }
+      .top-right { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
+      .account-area { display: flex; align-items: center; gap: 7px; font-size: 11px; }
+      .account-login { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--indigo); font: inherit; font-weight: 650; cursor: pointer; }
+      .account-login:hover { border-color: #b9c2f5; }
+      .account-user { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 650; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .account-user i { display: grid; place-items: center; width: 25px; height: 25px; flex: none; border-radius: 50%; background: linear-gradient(135deg, #4a57d6, #7f8cff); color: #fff; font-style: normal; font-size: 10px; }
+      .account-logout { border: 0; background: transparent; color: var(--muted); font: inherit; padding: 3px; cursor: pointer; }
+      .account-logout:hover { color: var(--indigo); }
+      .auth-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 10px 12px 10px 14px; border: 1px solid #dce4ff; border-radius: 11px; background: linear-gradient(135deg, #f5f7ff, #fff); color: #50608b; font-size: 11px; line-height: 1.6; }
+      .auth-notice b { color: #33416b; font-weight: 700; }
+      .auth-notice button { flex: none; height: 29px; padding: 0 11px; border: 0; border-radius: 8px; background: var(--indigo); color: #fff; font: inherit; font-size: 10.5px; font-weight: 650; cursor: pointer; }
+      .auth-notice button:hover { background: #3d49c4; }
+      .auth-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(11, 16, 38, .52); backdrop-filter: blur(7px); }
+      .auth-dialog { position: relative; width: 100%; max-width: 400px; padding: 25px 26px 21px; border: 1px solid rgba(255,255,255,.8); border-radius: 20px; background: #fff; box-shadow: 0 28px 80px rgba(11,16,38,.3); }
+      .auth-close { position: absolute; right: 13px; top: 13px; width: 28px; height: 28px; border: 0; border-radius: 8px; background: var(--paper); color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+      .auth-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--indigo); color: #fff; margin-bottom: 12px; }
+      .auth-icon svg { width: 19px; height: 19px; }
+      .auth-dialog h2 { margin: 0 0 5px; font-size: 20px; letter-spacing: -.3px; }
+      .auth-sub { margin: 0 0 15px; color: var(--muted); font-size: 11.5px; line-height: 1.65; }
+      .auth-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 15px; border-radius: 10px; background: var(--paper); }
+      .auth-tabs button { flex: 1; height: 31px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+      .auth-tabs button.on { background: #fff; color: var(--indigo); box-shadow: 0 2px 7px rgba(11,16,38,.09); }
+      .auth-field { display: block; margin-bottom: 11px; font-size: 11.5px; font-weight: 650; color: #3d496e; }
+      .auth-field span { display: block; margin-bottom: 5px; }
+      .auth-field input { width: 100%; height: 38px; padding: 0 11px; border: 1px solid #d2d9ee; border-radius: 9px; background: #fff; color: var(--text); font: inherit; font-size: 12.5px; outline: none; }
+      .auth-field input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(74,87,214,.13); }
+      .auth-error { margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: var(--red-soft); color: var(--red); font-size: 11px; line-height: 1.55; }
+      .auth-submit { width: 100%; height: 38px; border: 0; border-radius: 10px; background: var(--indigo); color: #fff; font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; box-shadow: 0 7px 16px rgba(74,87,214,.22); }
+      .auth-submit:disabled { opacity: .55; cursor: default; }
+      .auth-foot { margin: 11px 0 0; text-align: center; color: var(--muted); font-size: 9.5px; line-height: 1.65; }
       .hidden { display: none !important; }
       @media (max-width: 760px) {
         .cards { grid-template-columns: 1fr; }
@@ -160,6 +190,8 @@
         .activity-badge { align-self: flex-start; }
         .activity-metrics { grid-template-columns: 1fr; }
         .activity-subtitle { align-items: flex-start; flex-direction: column; gap: 2px; }
+        .top-right { align-items: flex-start; flex-direction: column; gap: 8px; }
+        .auth-notice { align-items: flex-start; flex-direction: column; }
       }
       @media (prefers-reduced-motion: reduce) {
         .activity-badge i { animation: none; }
@@ -176,12 +208,15 @@
             <span>官方下载 · 正品溯源</span>
           </div>
         </div>
-        <nav>
-          <a href="#activity">下载动态</a>
-          <a href="manual/">操作手册</a>
-          <a href="https://xustack-download.pages.dev/verify/">正品验证</a>
-          <a href="#history">历史版本与更新记录</a>
-        </nav>
+        <div class="top-right">
+          <div class="account-area" id="accountArea"></div>
+          <nav>
+            <a href="#activity">下载动态</a>
+            <a href="manual/">操作手册</a>
+            <a href="https://xustack-download.pages.dev/verify/">正品验证</a>
+            <a href="#history">历史版本与更新记录</a>
+          </nav>
+        </div>
       </div>
 
       <section class="hero">
@@ -195,6 +230,10 @@
           <span id="releaseMeta"></span>
           <span class="download-stat-chip hidden" id="downloadTotal" title="仅统计通过官方下载站的完整安装包；不保存 IP、Cookie 或设备标识"></span>
           <a id="releaseNotesLink" href="#history">查看更新说明</a>
+        </div>
+        <div class="auth-notice" id="authNotice">
+          <span><b>下载前请先注册并登录。</b> 登录后可下载安装包、校验文件与操作手册 PDF；新用户可直接注册。</span>
+          <button type="button" id="authNoticeBtn">去注册 / 登录</button>
         </div>
 
         <div class="cards">
@@ -344,6 +383,29 @@
       </div>
     </div>
 
+    <div class="auth-backdrop hidden" id="authBackdrop" role="presentation">
+      <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+        <button type="button" class="auth-close" id="authClose" aria-label="关闭">×</button>
+        <div class="auth-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <h2 id="authTitle">登录后下载</h2>
+        <p class="auth-sub" id="authSubtitle">登录 Dawnstack 下载站账号后即可下载官方安装包与操作手册。</p>
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="on" id="authTabLogin" role="tab" aria-selected="true">登录</button>
+          <button type="button" id="authTabRegister" role="tab" aria-selected="false">注册新账号</button>
+        </div>
+        <form id="authForm" novalidate>
+          <label class="auth-field hidden" id="authNicknameField"><span>昵称</span><input id="authNickname" name="nickname" maxlength="32" autocomplete="nickname" placeholder="例如：小艾"></label>
+          <label class="auth-field"><span>邮箱</span><input id="authEmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com"></label>
+          <label class="auth-field"><span>密码</span><input id="authPassword" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="至少 8 位"></label>
+          <div class="auth-error hidden" id="authError" role="alert"></div>
+          <button type="submit" class="auth-submit" id="authSubmit">登录并下载</button>
+        </form>
+        <p class="auth-foot">账号仅用于下载站下载授权与下载统计。密码经加盐 PBKDF2 派生后保存，不保存明文。</p>
+      </div>
+    </div>
+
     <script>
       (function () {
         // 官方 Cloudflare 站点使用同源 API；旧 GitHub Pages 镜像也指向官方接口，不再直连 GitHub
@@ -359,6 +421,10 @@
         var downloadStats = null
         var statsByAsset = {}
         var statsByRelease = {}
+        var currentUser = null
+        var authMode = 'login'
+        var pendingDownload = ''
+        var authBusy = false
 
         document.getElementById('year').textContent = new Date().getFullYear()
 
@@ -567,7 +633,7 @@
             btn.rel = 'noopener'
             btn.classList.remove('hidden')
             btn.classList.add('primary')
-            btn.textContent = '下载 ' + osLabel(os) + ' 安装包'
+            btn.textContent = (currentUser ? '下载 ' : '登录后下载 ') + osLabel(os) + ' 安装包'
             if (disabled) disabled.classList.add('hidden')
             meta.textContent = asset.name + (asset.size ? ' · ' + formatSize(asset.size) : '')
           } else {
@@ -647,6 +713,172 @@
           }).join('')
         }
 
+        function safeNext(value) {
+          if (!value) return ''
+          try {
+            var u = new URL(String(value), location.origin)
+            if (u.origin !== SITE && u.origin !== location.origin) return ''
+            if (/^\/dl\//.test(u.pathname) || /^\/manual\/.*\.pdf$/i.test(u.pathname)) return u.pathname + u.search
+          } catch (e) {}
+          return ''
+        }
+
+        function setAuthMode(mode) {
+          authMode = mode === 'register' ? 'register' : 'login'
+          var register = authMode === 'register'
+          document.getElementById('authTabLogin').classList.toggle('on', !register)
+          document.getElementById('authTabRegister').classList.toggle('on', register)
+          document.getElementById('authTabLogin').setAttribute('aria-selected', String(!register))
+          document.getElementById('authTabRegister').setAttribute('aria-selected', String(register))
+          document.getElementById('authNicknameField').classList.toggle('hidden', !register)
+          document.getElementById('authTitle').textContent = register ? '注册下载账号' : '登录后下载'
+          document.getElementById('authPassword').setAttribute('autocomplete', register ? 'new-password' : 'current-password')
+          document.getElementById('authSubmit').textContent = register ? '注册并下载' : '登录并下载'
+          document.getElementById('authError').classList.add('hidden')
+        }
+
+        function openAuth(mode, message) {
+          setAuthMode(mode || 'login')
+          document.getElementById('authSubtitle').textContent = message || '登录 Dawnstack 下载站账号后即可下载官方安装包与操作手册。'
+          document.getElementById('authBackdrop').classList.remove('hidden')
+          document.body.style.overflow = 'hidden'
+          setTimeout(function () {
+            var target = authMode === 'register' ? document.getElementById('authNickname') : document.getElementById('authEmail')
+            if (target) target.focus()
+          }, 30)
+        }
+
+        function closeAuth() {
+          document.getElementById('authBackdrop').classList.add('hidden')
+          document.body.style.overflow = ''
+          document.getElementById('authError').classList.add('hidden')
+        }
+
+        function renderAccount() {
+          var area = document.getElementById('accountArea')
+          var notice = document.getElementById('authNotice')
+          if (currentUser) {
+            var name = currentUser.nickname || currentUser.email || '用户'
+            area.innerHTML = '<span class="account-user" title="' + escapeHtml(currentUser.email || '') + '"><i>' +
+              escapeHtml(name.slice(0, 1).toUpperCase()) + '</i>' + escapeHtml(name) +
+              '</span><button type="button" class="account-logout" id="accountLogoutBtn">退出</button>'
+            notice.classList.add('hidden')
+            document.getElementById('accountLogoutBtn').onclick = function () {
+              fetch(SITE + '/api/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } }).catch(function () {})
+              currentUser = null
+              renderAccount()
+            }
+          } else {
+            area.innerHTML = '<button type="button" class="account-login" id="accountLoginBtn">注册 / 登录</button>'
+            notice.classList.remove('hidden')
+            document.getElementById('accountLoginBtn').onclick = function () { openAuth('login') }
+          }
+          if (release) render()
+        }
+
+        function authFailure(message) {
+          var box = document.getElementById('authError')
+          box.textContent = message
+          box.classList.remove('hidden')
+        }
+
+        document.getElementById('authForm').addEventListener('submit', function (event) {
+          event.preventDefault()
+          if (authBusy) return
+          var email = document.getElementById('authEmail').value.trim()
+          var password = document.getElementById('authPassword').value
+          var nickname = document.getElementById('authNickname').value.trim()
+          if (!email || !password) return authFailure('请输入邮箱和密码。')
+          if (authMode === 'register' && !nickname) return authFailure('请填写昵称。')
+          var payload = authMode === 'register' ? { email: email, nickname: nickname, password: password } : { email: email, password: password }
+          authBusy = true
+          var submit = document.getElementById('authSubmit')
+          var original = submit.textContent
+          submit.disabled = true
+          submit.textContent = authMode === 'register' ? '正在注册…' : '正在登录…'
+          document.getElementById('authError').classList.add('hidden')
+          fetch(SITE + '/api/auth/' + authMode, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify(payload)
+          })
+            .then(function (res) {
+              return res.json().catch(function () { return null }).then(function (data) {
+                if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || '操作失败，请稍后重试')
+                return data
+              })
+            })
+            .then(function (data) {
+              authBusy = false
+              submit.disabled = false
+              submit.textContent = original
+              currentUser = data.user || null
+              document.getElementById('authPassword').value = ''
+              closeAuth()
+              renderAccount()
+              var next = pendingDownload
+              pendingDownload = ''
+              if (next) window.location.href = next
+              else {
+                try { history.replaceState(null, '', location.pathname + location.hash) } catch (e) {}
+              }
+            })
+            .catch(function (err) {
+              authBusy = false
+              submit.disabled = false
+              submit.textContent = original
+              authFailure(err && err.message ? err.message : '操作失败，请稍后重试')
+            })
+        })
+        document.getElementById('authTabLogin').onclick = function () { setAuthMode('login') }
+        document.getElementById('authTabRegister').onclick = function () { setAuthMode('register') }
+        document.getElementById('authClose').onclick = closeAuth
+        document.getElementById('authNoticeBtn').onclick = function () { openAuth('register', '注册并登录后即可下载官方安装包与操作手册。') }
+        document.getElementById('authBackdrop').addEventListener('click', function (event) {
+          if (event.target === event.currentTarget) closeAuth()
+        })
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && !document.getElementById('authBackdrop').classList.contains('hidden')) closeAuth()
+        })
+        document.addEventListener(
+          'click',
+          function (event) {
+            if (currentUser) return
+            var link = event.target && event.target.closest ? event.target.closest('a[href]') : null
+            if (!link) return
+            var target
+            try { target = new URL(link.getAttribute('href'), location.href) } catch (e) { return }
+            if (target.pathname.indexOf('/dl/') !== 0 && !/^\/manual\/.*\.pdf$/i.test(target.pathname)) return
+            event.preventDefault()
+            pendingDownload = target.pathname + target.search
+            openAuth('login', '登录后即可开始下载；还没有账号可切换到「注册新账号」。')
+          },
+          true
+        )
+
+        function loadAuth() {
+          return fetch(SITE + '/api/auth/me', { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' })
+            .then(function (res) { return res.ok ? res.json() : null })
+            .then(function (data) {
+              currentUser = data && data.authenticated ? data.user : null
+              renderAccount()
+              var q = new URLSearchParams(location.search)
+              if (q.get('login') === '1') {
+                pendingDownload = safeNext(q.get('next') || '') || pendingDownload
+                if (currentUser && pendingDownload) {
+                  var go = pendingDownload
+                  pendingDownload = ''
+                  window.location.href = go
+                } else openAuth('login', '请先登录后再下载。')
+              }
+            })
+            .catch(function () {
+              currentUser = null
+              renderAccount()
+            })
+        }
+
         fetch(API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
           .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status)
@@ -697,6 +929,7 @@
             })
         }
         loadDownloadStats()
+        loadAuth()
         window.setInterval(function () {
           if (!document.hidden) loadDownloadStats()
         }, 60000)
