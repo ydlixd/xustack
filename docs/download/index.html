@@ -3,988 +3,316 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>下载 · Dawnstack</title>
-    <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Dawnstack 官方下载页：自动识别你的系统，提供 Windows、macOS、Linux 安装包与 SHA-256 校验信息。" />
-    <style>
-      :root {
-        --ink: #0b1026;
-        --text: #141a34;
-        --muted: #7580a3;
-        --line: #e4e8f6;
-        --panel: #ffffff;
-        --paper: #f6f7ff;
-        --indigo: #4a57d6;
-        --coral: #e4613f;
-        --green: #1c9c78;
-        --green-soft: #e8f7f0;
-        --amber: #c18830;
-        --amber-soft: #fff5e5;
-        --red: #d75b54;
-        --red-soft: #fdecea;
-        --mono: 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
-        --shadow: 0 24px 70px rgba(11, 16, 38, 0.12);
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        background: radial-gradient(900px 520px at 8% 0%, #e7ebff, transparent 62%), linear-gradient(150deg, #f6f7ff, #eef1fb);
-        font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
-        color: var(--text);
-        padding: 28px 16px 44px;
-      }
-      .wrap { width: 100%; max-width: 880px; margin: 0 auto; }
-      .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-      .brand { display: flex; align-items: center; gap: 12px; }
-      .brand img { width: 44px; height: 44px; border-radius: 13px; box-shadow: 0 10px 24px rgba(11, 16, 38, .18); }
-      .brand b { display: block; font-size: 16px; letter-spacing: .4px; }
-      .brand span { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); }
-      .top nav { display: flex; align-items: center; gap: 14px; font-size: 12px; }
-      .top nav a { color: var(--indigo); text-decoration: none; }
-      .top nav a:hover { text-decoration: underline; }
-      .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 28px; box-shadow: var(--shadow); }
-      .hero h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -.6px; }
-      .hero p { margin: 0; font-size: 13px; line-height: 1.75; color: var(--muted); max-width: 700px; }
-      .latest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; font-size: 12px; color: var(--muted); }
-      .pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 8px; background: var(--paper); color: var(--text); font-size: 11px; font-weight: 650; }
-      .pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
-      .pill.warn i { background: var(--amber); }
-      .download-stat-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 8px; background: #e9f7f1; color: #167a5b; font-size: 11px; font-weight: 650; white-space: nowrap; }
-      .download-stat-chip b { font-family: var(--mono); font-size: 11.5px; }
-      .download-stat-chip.unavailable { background: var(--paper); color: var(--muted); font-weight: 500; }
-      .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
-      .card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); transition: .18s; }
-      .card.detected { background: #fff; border-color: rgba(74, 87, 214, .45); box-shadow: 0 0 0 4px rgba(74, 87, 214, .08), 0 16px 36px rgba(74, 87, 214, .10); }
-      .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .card-title { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; }
-      .os-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #fff; border: 1px solid var(--line); color: var(--indigo); flex: none; }
-      .card.detected .os-icon { background: var(--indigo); color: #fff; border-color: transparent; }
-      .detected-badge { display: none; align-items: center; height: 22px; padding: 0 8px; border-radius: 7px; background: var(--indigo); color: #fff; font-size: 10px; font-weight: 650; white-space: nowrap; }
-      .card.detected .detected-badge { display: inline-flex; }
-      .product-count { display: inline-flex; align-items: baseline; gap: 4px; align-self: flex-start; min-height: 22px; padding: 3px 8px; border-radius: 7px; background: var(--green-soft); color: #167a5b; font-size: 10px; font-weight: 600; white-space: nowrap; }
-      .product-count b { font: 700 12px/1.4 var(--mono); letter-spacing: -.15px; }
-      .product-count.unavailable { background: var(--paper); color: var(--muted); font-weight: 500; }
-      .product-count.unavailable b { font-weight: 500; }
-      .card-desc { min-height: 40px; font-size: 11px; line-height: 1.65; color: var(--muted); }
-      .card-meta { font-family: var(--mono); font-size: 9.5px; line-height: 1.6; color: var(--muted); word-break: break-all; min-height: 30px; }
-      .download-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 10px; background: var(--ink); color: #fff; text-decoration: none; font-size: 12px; font-weight: 650; transition: .15s; }
-      .download-btn:hover { background: #1a2452; }
-      .download-btn.primary { background: var(--indigo); }
-      .download-btn.primary:hover { background: #3d49c4; }
-      .download-btn.disabled { background: #dfe3f0; color: #8b93ad; pointer-events: none; }
-      .card-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-      .note { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); font-size: 11px; line-height: 1.75; color: var(--muted); }
-      .note a { color: var(--indigo); text-decoration: none; }
-      .note a:hover { text-decoration: underline; }
-      .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-      .links a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 11px; text-decoration: none; }
-      .links a:hover { border-color: #b9c2f5; color: var(--indigo); }
-      .manual-card { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 20px; border: 1px solid #dfe3ff; border-radius: 16px; background: linear-gradient(135deg, #f7f8ff, #eef1ff); }
-      .manual-card .manual-info { min-width: 0; }
-      .manual-card .manual-kicker { display: inline-block; font-size: 9.5px; font-weight: 700; letter-spacing: .8px; color: var(--indigo); margin-bottom: 5px; }
-      .manual-card h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.2px; }
-      .manual-card p { margin: 0; font-size: 11px; line-height: 1.7; color: var(--muted); }
-      .manual-card .manual-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
-      .cg-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 16px; padding: 16px 18px; border: 1px solid #d5e2ff; border-radius: 16px; background: linear-gradient(135deg, #f6f8ff, #eef7ff); }
-      .cg-main { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
-      .cg-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--indigo); color: #fff; box-shadow: 0 5px 12px rgba(74,87,214,.2); }
-      .cg-kicker { margin-bottom: 3px; color: var(--indigo); font-size: 9px; font-weight: 700; letter-spacing: .65px; }
-      .cg-card h2 { margin: 0 0 3px; font-size: 16px; letter-spacing: -.2px; }
-      .cg-card h2 span { margin-left: 6px; color: var(--muted); font-size: 10.5px; font-weight: 500; letter-spacing: 0; }
-      .cg-card p { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.7; }
-      .cg-card p code { padding: 1px 4px; border-radius: 4px; background: rgba(74,87,214,.07); color: #3f4d96; font-family: var(--mono); font-size: 9.5px; }
-      .cg-download { flex: none; white-space: nowrap; }
-      .cg-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 8px; }
-      .cg-side .product-count { align-self: flex-end; }
-      .manual-btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #c9d0fb; background: #fff; color: var(--indigo); font-size: 11.5px; font-weight: 650; text-decoration: none; white-space: nowrap; }
-      .manual-btn.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
-      .manual-btn:hover { filter: brightness(.97); }
-      .foot { margin-top: 18px; text-align: center; font-size: 10.5px; line-height: 1.8; color: var(--muted); }
-      .foot a { color: var(--indigo); text-decoration: none; }
-      .foot a:hover { text-decoration: underline; }
-      .history { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: 0 10px 30px rgba(11, 16, 38, .05); }
-      .history h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.2px; }
-      .history .history-desc { margin: 0 0 12px; font-size: 11px; line-height: 1.7; color: var(--muted); }
-      .release-row { padding: 12px 0; border-top: 1px solid var(--line); }
-      .release-row:first-of-type { border-top: 0; padding-top: 0; }
-      .release-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
-      .release-head b { font-size: 13px; }
-      .release-head span { font-size: 10.5px; color: var(--muted); }
-      .release-head .release-total { margin-left: auto; color: #167a5b; font-weight: 650; }
-      .release-downloads { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
-      .mini-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 10.5px; text-decoration: none; }
-      .mini-btn:hover { border-color: #b9c2f5; color: var(--indigo); }
-      .mini-stat { margin-left: 4px; font-family: var(--mono); font-size: 9.5px; opacity: .82; }
-      .mini-btn.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
-      .mini-btn.primary:hover { background: #3d49c4; color: #fff; }
-      .release-notes summary { cursor: pointer; font-size: 10.5px; color: var(--indigo); }
-      .release-notes pre { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--paper); font: 10.5px/1.75 var(--mono); white-space: pre-wrap; word-break: break-word; color: var(--muted); max-height: 260px; overflow: auto; }
-      .history-empty { font-size: 11px; color: var(--muted); }
-      .activity { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: 0 10px 30px rgba(11, 16, 38, .05); }
-      .activity-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-      .activity-kicker { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 9.5px; font-weight: 700; letter-spacing: .8px; color: var(--indigo); }
-      .activity-kicker i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(28, 156, 120, .12); }
-      .activity h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.2px; }
-      .activity-desc { margin: 0; max-width: 620px; font-size: 11px; line-height: 1.7; color: var(--muted); }
-      .activity-badge { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 24px; margin-top: 2px; padding: 0 9px; border-radius: 999px; background: var(--green-soft); color: #167a5b; font-size: 10px; font-weight: 650; white-space: nowrap; }
-      .activity-badge i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: activityPulse 1.8s ease-out infinite; }
-      @keyframes activityPulse { 0% { box-shadow: 0 0 0 0 rgba(28,156,120,.3); } 70% { box-shadow: 0 0 0 5px rgba(28,156,120,0); } 100% { box-shadow: 0 0 0 0 rgba(28,156,120,0); } }
-      .activity-metrics { display: grid; grid-template-columns: 1.08fr 1.3fr .9fr; gap: 9px; margin-top: 15px; }
-      .activity-metric { min-width: 0; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
-      .activity-metric.primary { background: linear-gradient(135deg, #f2f5ff, #ecf0ff); border-color: #dce2ff; }
-      .activity-metric > span { display: block; margin-bottom: 3px; font-size: 10px; line-height: 1.5; color: var(--muted); }
-      .activity-metric div { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
-      .activity-metric b { font: 700 21px/1.25 var(--mono); letter-spacing: -.6px; color: var(--text); overflow-wrap: anywhere; }
-      .activity-metric.primary b { color: var(--indigo); font-size: 24px; }
-      .activity-metric b.time { font-size: 14px; line-height: 1.75; letter-spacing: -.2px; white-space: nowrap; }
-      .activity-metric em { font-style: normal; font-size: 10px; color: var(--muted); }
-      .activity-metric small { display: block; margin-top: 1px; font-size: 9px; color: #9aa4c2; }
-      .activity-legend { display: flex; align-items: flex-start; gap: 7px; margin-top: 10px; padding: 8px 10px; border: 1px solid #f3e4bc; border-radius: 9px; background: #fff9e9; color: #8a6a24; font-size: 10.5px; line-height: 1.6; }
-      .activity-legend i { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; margin-top: 1px; border-radius: 50%; background: #f4dc9e; color: #7a5c18; font: 700 9px/1 var(--mono); font-style: normal; }
-      .activity-subtitle { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 15px 0 7px; }
-      .activity-subtitle span { font-size: 11.5px; font-weight: 700; color: var(--text); }
-      .activity-subtitle small { font-size: 9.5px; color: var(--muted); }
-      .geo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-      .geo-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 27px; padding: 3px 8px 3px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: #47527a; font-size: 10.5px; }
-      .geo-chip b { padding: 1px 5px; border-radius: 5px; background: var(--green-soft); color: #167a5b; font: 650 9.5px/1.45 var(--mono); font-weight: 650; white-space: nowrap; }
-      .activity-table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-      .activity-table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 10.5px; }
-      .activity-table th { padding: 9px 11px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); background: var(--paper); color: var(--muted); font-size: 9.5px; font-weight: 600; letter-spacing: .2px; }
-      .activity-table td { padding: 9px 11px; vertical-align: middle; border-top: 1px solid #edf0f9; color: #47527a; line-height: 1.55; }
-      .activity-table tbody tr:first-child td { border-top: 0; }
-      .activity-table tbody tr:hover td { background: #fafbff; }
-      .activity-table tbody tr.is-latest td { background: #f8fdfb; }
-      .activity-table tbody tr.is-latest:hover td { background: #f3fbf8; }
-      .activity-table td.time { font-family: var(--mono); font-size: 10px; color: #2d3a61; white-space: nowrap; }
-      .activity-table td.user { color: var(--text); font-weight: 650; white-space: nowrap; }
-      .activity-table td.user.unknown { color: var(--muted-2); font-weight: 400; }
-      .activity-table td.ver { font-family: var(--mono); font-weight: 700; color: var(--text); white-space: nowrap; }
-      .activity-table td.file { max-width: 330px; color: #4b587b; font-family: var(--mono); font-size: 9.5px; overflow-wrap: anywhere; }
-      .activity-table td.place { color: #3f4e73; white-space: nowrap; }
-      .activity-table td.place.unknown { color: var(--muted); font-style: normal; }
-      .activity-table td.activity-empty { padding: 23px 14px; text-align: center; color: var(--muted); font-size: 11px; line-height: 1.7; }
-      .activity-foot { margin-top: 9px; color: var(--muted); font-size: 9.5px; line-height: 1.7; }
-      .top-right { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
-      .account-area { display: flex; align-items: center; gap: 7px; font-size: 11px; }
-      .account-login { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--indigo); font: inherit; font-weight: 650; cursor: pointer; }
-      .account-login:hover { border-color: #b9c2f5; }
-      .account-user { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 650; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .account-user i { display: grid; place-items: center; width: 25px; height: 25px; flex: none; border-radius: 50%; background: linear-gradient(135deg, #4a57d6, #7f8cff); color: #fff; font-style: normal; font-size: 10px; }
-      .account-logout { border: 0; background: transparent; color: var(--muted); font: inherit; padding: 3px; cursor: pointer; }
-      .account-logout:hover { color: var(--indigo); }
-      .auth-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 10px 12px 10px 14px; border: 1px solid #dce4ff; border-radius: 11px; background: linear-gradient(135deg, #f5f7ff, #fff); color: #50608b; font-size: 11px; line-height: 1.6; }
-      .auth-notice b { color: #33416b; font-weight: 700; }
-      .auth-notice button { flex: none; height: 29px; padding: 0 11px; border: 0; border-radius: 8px; background: var(--indigo); color: #fff; font: inherit; font-size: 10.5px; font-weight: 650; cursor: pointer; }
-      .auth-notice button:hover { background: #3d49c4; }
-      .auth-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(11, 16, 38, .52); backdrop-filter: blur(7px); }
-      .auth-dialog { position: relative; width: 100%; max-width: 400px; padding: 25px 26px 21px; border: 1px solid rgba(255,255,255,.8); border-radius: 20px; background: #fff; box-shadow: 0 28px 80px rgba(11,16,38,.3); }
-      .auth-close { position: absolute; right: 13px; top: 13px; width: 28px; height: 28px; border: 0; border-radius: 8px; background: var(--paper); color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
-      .auth-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--indigo); color: #fff; margin-bottom: 12px; }
-      .auth-icon svg { width: 19px; height: 19px; }
-      .auth-dialog h2 { margin: 0 0 5px; font-size: 20px; letter-spacing: -.3px; }
-      .auth-sub { margin: 0 0 15px; color: var(--muted); font-size: 11.5px; line-height: 1.65; }
-      .auth-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 15px; border-radius: 10px; background: var(--paper); }
-      .auth-tabs button { flex: 1; height: 31px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
-      .auth-tabs button.on { background: #fff; color: var(--indigo); box-shadow: 0 2px 7px rgba(11,16,38,.09); }
-      .auth-field { display: block; margin-bottom: 11px; font-size: 11.5px; font-weight: 650; color: #3d496e; }
-      .auth-field span { display: block; margin-bottom: 5px; }
-      .auth-field input { width: 100%; height: 38px; padding: 0 11px; border: 1px solid #d2d9ee; border-radius: 9px; background: #fff; color: var(--text); font: inherit; font-size: 12.5px; outline: none; }
-      .auth-field input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(74,87,214,.13); }
-      .auth-error { margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: var(--red-soft); color: var(--red); font-size: 11px; line-height: 1.55; }
-      .auth-submit { width: 100%; height: 38px; border: 0; border-radius: 10px; background: var(--indigo); color: #fff; font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; box-shadow: 0 7px 16px rgba(74,87,214,.22); }
-      .auth-submit:disabled { opacity: .55; cursor: default; }
-      .auth-foot { margin: 11px 0 0; text-align: center; color: var(--muted); font-size: 9.5px; line-height: 1.65; }
-      .hidden { display: none !important; }
-      @media (max-width: 760px) {
-        .cards { grid-template-columns: 1fr; }
-        .hero { padding: 20px; }
-        .top { align-items: flex-start; }
-        .manual-card { flex-direction: column; align-items: flex-start; }
-        .cg-card { align-items: flex-start; flex-direction: column; }
-        .cg-card h2 span { display: block; margin: 3px 0 0; }
-        .cg-side { align-items: flex-start; }
-        .cg-side .product-count { align-self: flex-start; }
-        .top nav { flex-wrap: wrap; justify-content: flex-end; }
-        .activity { padding: 18px 16px; }
-        .activity-head { flex-direction: column; gap: 8px; }
-        .activity-badge { align-self: flex-start; }
-        .activity-metrics { grid-template-columns: 1fr; }
-        .activity-subtitle { align-items: flex-start; flex-direction: column; gap: 2px; }
-        .top-right { align-items: flex-start; flex-direction: column; gap: 8px; }
-        .auth-notice { align-items: flex-start; flex-direction: column; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .activity-badge i { animation: none; }
-      }
-    </style>
+    <title>Dawnstack 产品中心 · 官方下载</title>
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f5f1e8" />
+    <meta
+      name="description"
+      content="Dawnstack 产品中心：一个入口浏览并下载 Dawnstack、码盾 CodeGuard 等官方软件产品，查看版本记录、使用手册与正品验证信息。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Dawnstack 产品中心 · 官方下载" />
+    <meta property="og:description" content="好工具，在这里相遇。持续上新的官方软件产品目录。" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="site.css?v=20261221.3" />
   </head>
   <body>
-    <div class="wrap hidden" id="pageContent">
-      <div class="top">
-        <div class="brand">
-          <img src="dawnstack-64.png" alt="Dawnstack" />
-          <div>
-            <b>Dawnstack</b>
-            <span>官方下载 · 正品溯源</span>
-          </div>
-        </div>
-        <div class="top-right">
-          <div class="account-area" id="accountArea"></div>
-          <nav>
-            <a href="manual/">操作手册</a>
-            <a href="https://xustack-download.pages.dev/verify/">正品验证</a>
-            <a href="#history">历史版本与更新记录</a>
-          </nav>
-        </div>
-      </div>
+    <a class="skip-link" href="#main">跳到主要内容</a>
 
-      <section class="hero">
-        <h1>下载 Dawnstack</h1>
-        <p>
-          请从本页或官方 Release 下载安装包。页面会自动识别你的系统并高亮对应按钮；安装包内置正品溯源清单，
-          可在客户端「关于」页查看防伪溯源码，并在官网验证页核对。
-        </p>
-        <div class="latest">
-          <span class="pill" id="versionPill"><i></i>正在读取最新版本…</span>
-          <span id="releaseMeta"></span>
-          <span class="download-stat-chip hidden" id="downloadTotal" title="仅统计通过官方下载站的完整安装包；不保存 IP、Cookie 或设备标识"></span>
-          <a id="releaseNotesLink" href="#history">查看更新说明</a>
-        </div>
-        <div class="auth-notice" id="authNotice">
-          <span><b>下载前请先注册并登录。</b> 登录后可下载安装包、校验文件与操作手册 PDF；新用户可直接注册。</span>
-          <button type="button" id="authNoticeBtn">去注册 / 登录</button>
-        </div>
-
-        <div class="cards">
-          <article class="card" id="windows" data-os="windows">
-            <div class="card-head">
-              <div class="card-title">
-                <span class="os-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5.5l7-1v7H3v-6zm8-1.1l10-1.4v8H11v-6.6zM3 13h7v7l-7-1v-6zm8 0h10v8l-10-1.4V13z"/></svg>
-                </span>
-                Windows
-              </div>
-              <span class="detected-badge">已识别你的系统</span>
-            </div>
-            <span class="product-count" data-product-count="windows">累计下载 <b>—</b> 次</span>
-            <div class="card-desc">Windows 10 / 11 · 64 位安装包（.zip 压缩包，下载后解压并运行安装程序），支持自定义安装目录与安装时设置登录账号。</div>
-            <div class="card-meta" data-meta="windows">正在获取安装包信息…</div>
-            <div class="card-foot">
-              <a class="download-btn" data-download="windows" href="#" target="_blank" rel="noopener">前往下载</a>
-              <a class="download-btn disabled hidden" data-disabled="windows" href="#" aria-disabled="true">暂未提供</a>
-            </div>
-          </article>
-
-          <article class="card" id="macos" data-os="macos">
-            <div class="card-head">
-              <div class="card-title">
-                <span class="os-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.3 12.8c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.6 0-3 .9-3.8 2.4-1.6 2.8-.4 6.9 1.1 9.2.8 1.1 1.7 2.4 2.9 2.4 1.2 0 1.6-.8 3-.8 1.4 0 1.8.8 3 .7 1.3 0 2.1-1.1 2.9-2.2.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.5-1-2.5-3.7zM14.1 5.5c.7-.8 1.1-1.9 1-3-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.2-.6 2.9-1.4z"/></svg>
-                </span>
-                macOS
-              </div>
-              <span class="detected-badge">已识别你的系统</span>
-            </div>
-            <span class="product-count" data-product-count="macos">累计下载 <b>—</b> 次</span>
-            <div class="card-desc">Apple Silicon（aarch64）· DMG 安装包，正式发布同步提供。</div>
-            <div class="card-meta" data-meta="macos">正在获取安装包信息…</div>
-            <div class="card-foot">
-              <a class="download-btn" data-download="macos" href="#" target="_blank" rel="noopener">前往下载</a>
-              <a class="download-btn disabled hidden" data-disabled="macos" href="#" aria-disabled="true">暂未提供</a>
-            </div>
-          </article>
-
-          <article class="card" id="linux" data-os="linux">
-            <div class="card-head">
-              <div class="card-title">
-                <span class="os-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2c-2.4 0-4.3 2-4.3 4.5 0 1.6.8 3 2 3.9-1.8.9-3.1 2.6-3.1 4.6 0 .8.2 1.5.6 2.1-.8.5-1.4 1.3-1.4 2.2 0 .4.3.7.7.7.2 0 .4-.1.6-.3.4-.4 1-.7 1.7-.8.6 1.2 1.9 2.1 3.2 2.1s2.6-.9 3.2-2.1c.7.1 1.3.4 1.7.8.2.2.4.3.6.3.4 0 .7-.3.7-.7 0-.9-.6-1.7-1.4-2.2.4-.6.6-1.3.6-2.1 0-2-1.3-3.7-3.1-4.6 1.2-.9 2-2.3 2-3.9C16.3 4 14.4 2 12 2zm-1.7 4.6c.5 0 .9.6.9 1.4 0 .8-.4 1.4-.9 1.4s-.9-.6-.9-1.4c0-.8.4-1.4.9-1.4zm3.4 0c.5 0 .9.6.9 1.4 0 .8-.4 1.4-.9 1.4s-.9-.6-.9-1.4c0-.8.4-1.4.9-1.4zM12 17.2c-1 0-1.9-.6-2.4-1.5.7-.3 1.5-.5 2.4-.5s1.7.2 2.4.5c-.5.9-1.4 1.5-2.4 1.5z"/></svg>
-                </span>
-                Linux
-              </div>
-              <span class="detected-badge">已识别你的系统</span>
-            </div>
-            <span class="product-count" data-product-count="linux">累计下载 <b>—</b> 次</span>
-            <div class="card-desc">x86_64（amd64）· AppImage 安装包，当前测试阶段暂未发布。</div>
-            <div class="card-meta" data-meta="linux">正在获取安装包信息…</div>
-            <div class="card-foot">
-              <a class="download-btn" data-download="linux" href="#" target="_blank" rel="noopener">前往下载</a>
-              <a class="download-btn disabled hidden" data-disabled="linux" href="#" aria-disabled="true">暂未提供</a>
-            </div>
-          </article>
-        </div>
-
-        <div class="cg-card" id="codeguard">
-          <div class="cg-main">
-            <span class="cg-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.5 12 2.3 2.3 4.7-5"/></svg>
+    <!-- 未登录时显示的引导视图；真正的页面内容在认证通过后才显示。 -->
+    <div class="locked-view" id="lockedView">
+      <header class="locked-header wrap">
+        <a class="brand" href="#" aria-label="Dawnstack 产品中心">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="brand-copy">
+            <span class="brand-name">Dawnstack</span>
+            <span class="brand-sub">产品中心 <i></i> PRODUCT LIBRARY</span>
+          </span>
+        </a>
+        <button type="button" class="btn btn-secondary" id="lockedTopLogin">登录 / 注册</button>
+      </header>
+      <main class="locked-main">
+        <div class="locked-card">
+          <div class="locked-visual" aria-hidden="true">
+            <span class="brand-mark">
+              <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
+          </div>
+          <h1>更多好工具，<br /><span>在这里等你。</span></h1>
+          <p>Dawnstack 产品中心汇集团队的软件作品。登录后即可查看全部产品、下载官方安装包，并获取使用手册与版本记录。</p>
+          <button type="button" class="btn btn-primary" id="lockedLoginBtn">
+            登录 / 注册后查看
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>
+          </button>
+          <div class="locked-note">请认准官方地址 xustack-download.pages.dev</div>
+        </div>
+      </main>
+    </div>
+
+    <div class="page hidden" id="pageContent">
+      <div class="hero-shell">
+        <header class="site-header wrap">
+          <a class="brand" href="#" aria-label="Dawnstack 产品中心 首页">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="brand-copy">
+              <span class="brand-name">Dawnstack</span>
+              <span class="brand-sub">产品中心 <i></i> PRODUCT LIBRARY</span>
+            </span>
+          </a>
+          <nav class="primary-nav" aria-label="主导航">
+            <a href="#products">全部产品</a>
+            <a href="#manual">使用手册</a>
+            <a href="#trust">下载保障</a>
+            <a href="#history">更新日志</a>
+          </nav>
+          <div class="header-account">
+            <div class="account-area" id="accountArea"></div>
+          </div>
+        </header>
+
+        <section class="hero wrap" aria-labelledby="heroTitle">
+          <div class="hero-copy">
+            <p class="eyebrow">DAWNSTACK PRODUCT LIBRARY</p>
+            <h1 id="heroTitle">好工具，<br /><span class="hero-title-accent">在这里相遇。</span></h1>
+            <p class="hero-lead">
+              Dawnstack 产品中心汇集团队打造的软件作品。从多 Agent 协作到代码审计，每一款产品都提供清晰的版本信息、<strong>官方安装包</strong>与可信的下载指引。
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#products">
+                探索全部产品
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15m0 0 5.5-5.5M12 19l-5.5-5.5"/></svg>
+              </a>
+              <a class="btn btn-secondary" href="#trust">了解下载保障</a>
+            </div>
+            <dl class="hero-stats">
+              <div class="hero-stat">
+                <dt>已上架产品</dt>
+                <dd><span id="statProducts">—</span><small>款</small></dd>
+              </div>
+              <div class="hero-stat">
+                <dt>产品分类</dt>
+                <dd><span id="statCategories">—</span><small>类</small></dd>
+              </div>
+              <div class="hero-stat">
+                <dt>官方站累计下载</dt>
+                <dd><span id="downloadTotal">—</span><small>次</small></dd>
+              </div>
+            </dl>
+          </div>
+          <div class="hero-stage" id="heroStage" aria-hidden="true"></div>
+        </section>
+      </div>
+
+      <main id="main">
+        <section class="section catalog wrap" id="products" aria-labelledby="productsTitle">
+          <div class="section-heading">
             <div>
-              <div class="cg-kicker">CODE AUDIT PLATFORM · 代码审计平台</div>
-              <h2>码盾 CodeGuard <span>Windows x64 离线单机版</span></h2>
-              <p>版本 V2.1.0 · 压缩包约 82.4 MB。解压后双击 <code>service-start.bat</code>，浏览器访问 <code>http://127.0.0.1:8887</code>；首次使用请按页面提示完成激活。</p>
+              <p class="section-kicker">PRODUCT COLLECTION · 产品陈列</p>
+              <h2 id="productsTitle">每一款，都值得一试。</h2>
+              <p class="section-intro">所有产品都在同一个目录里整齐陈列：查找、比较、下载，一步到位。新作品会陆续上架，不必记住不同的页面。</p>
+            </div>
+            <div class="section-live"><i></i>持续上新中</div>
+          </div>
+
+          <div class="catalog-toolbar" role="search" aria-label="搜索与筛选产品">
+            <div class="search-field">
+              <label class="sr-only" for="productSearch">搜索产品</label>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
+              <input id="productSearch" type="search" placeholder="搜索产品名称、类别或关键词" autocomplete="off" spellcheck="false" />
+              <button type="button" class="search-clear hidden" id="searchClear" aria-label="清空搜索">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+            <div class="filter-tabs" id="categoryFilters" role="group" aria-label="产品分类"></div>
+            <label class="sort-field">
+              <span>排序</span>
+              <select id="sortSelect" aria-label="产品排序">
+                <option value="recommended">推荐优先</option>
+                <option value="latest">最新发布</option>
+                <option value="downloads">下载最多</option>
+                <option value="name">名称排序</option>
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9.5 5 5 5-5"/></svg>
+            </label>
+          </div>
+
+          <div class="result-summary" id="resultSummary" aria-live="polite">正在读取产品目录…</div>
+          <div class="product-grid" id="productGrid" aria-busy="true">
+            <div class="catalog-state">
+              <b>正在上架产品…</b>
+              <p>正在从产品目录同步本页内容。</p>
             </div>
           </div>
-          <div class="cg-side">
-            <span class="product-count" data-product-count="codeguard">累计下载 <b>—</b> 次</span>
-            <a class="download-btn primary cg-download" id="codeguardDownload" href="https://xustack-download.pages.dev/dl/v1.3.11/cpcm-windows-x64.zip" target="_blank" rel="noopener">下载 CodeGuard Windows 安装包</a>
+
+          <div class="upcoming-bar" id="upcomingBar">
+            <span class="upcoming-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.2c.6 5.7 3.3 8.4 9 9-5.7.6-8.4 3.3-9 9-.6-5.7-3.3-8.4-9-9 5.7-.6 8.4-3.3 9-9Z"/><path d="M19.5 16.2c.2 1.8 1 2.6 2.8 2.8-1.8.2-2.6 1-2.8 2.8-.2-1.8-1-2.6-2.8-2.8 1.8-.2 2.6-1 2.8-2.8Z" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <div class="upcoming-copy">
+              <b>产品货架持续更新中</b>
+              <span>更多软件作品将陆续上架，这里会同步展示版本、安装包与使用指南。</span>
+            </div>
+            <span class="upcoming-pill"><i></i>持续上新</span>
+          </div>
+        </section>
+
+        <section class="section wrap" id="trust" aria-labelledby="trustTitle">
+          <div class="trust-panel">
+            <div class="trust-copy">
+              <p class="section-kicker">DOWNLOAD WITH CONFIDENCE</p>
+              <h2 id="trustTitle">从点击下载，<br />到安心安装。</h2>
+              <p>每个产品都走同一条清晰的下载路径：官方发布记录、站内安装包、可核对的校验信息。你只需要挑选适合自己的那一款。</p>
+              <a class="trust-checksum hidden" id="shaLink" href="#" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h6.5L18 8v12.5H7V3.5Z"/><path d="M13.5 3.5V8H18M9.8 12.2h5.4M9.8 15.6h5.4"/></svg>
+                获取最新 SHA256SUMS
+              </a>
+            </div>
+            <div class="trust-grid">
+              <article class="trust-item">
+                <span class="trust-item-num">01 / SOURCE</span>
+                <h3>官方发布直链</h3>
+                <p>安装包来自官方发布记录，由站内下载服务统一分发，保留原始文件名与版本信息。</p>
+              </article>
+              <article class="trust-item">
+                <span class="trust-item-num">02 / VERIFY</span>
+                <h3>校验与溯源</h3>
+                <p>可核对 SHA-256 校验文件，也可通过正品验证页查看签发记录，确认来源可靠。</p>
+              </article>
+              <article class="trust-item">
+                <span class="trust-item-num">03 / PRIVACY</span>
+                <h3>克制的下载统计</h3>
+                <p>只累计下载次数与粗粒度地区，不保存 IP、Cookie 或设备标识，不干扰你的下载体验。</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="section manual wrap hidden" id="manual" aria-labelledby="manualTitle">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">USER MANUALS · 使用手册</p>
+              <h2 id="manualTitle">遇到问题，翻开手册。</h2>
+              <p class="section-intro">从安装部署到日常操作，官方手册与产品同步更新。登录后即可下载 PDF，部分手册支持在线阅读。</p>
+            </div>
+            <div class="section-live"><i></i>官方手册 · PDF</div>
+          </div>
+          <div id="manualContent" class="manual-stack"></div>
+        </section>
+
+        <section class="section wrap" id="history" aria-labelledby="historyTitle">
+          <div class="release-layout">
+            <aside class="release-aside">
+              <div>
+                <p class="section-kicker">RELEASE NOTES · 更新日志</p>
+                <h2 id="historyTitle">每一次更新，<br />都有迹可循。</h2>
+                <p>这里保留 Dawnstack 的历次正式版本、安装包与更新说明。下载次数按该版本的安装包累计。</p>
+              </div>
+              <div class="release-count-card"><b id="historyCount">—</b><i></i><span>个已发布版本</span></div>
+            </aside>
+            <div class="release-list" id="historyList" aria-live="polite">
+              <div class="release-empty"><b>正在整理版本记录…</b>已发布的安装包与更新说明会显示在这里。</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="security-note wrap" id="security" aria-label="下载安全提示">
+          <div class="security-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.8 12 2.2 2.2 4.3-4.6"/></svg>
+          </div>
+          <div>
+            <h2>下载前，请认准官方来源</h2>
+            <p>请从本页产品卡片下载并保留官方文件名。Dawnstack 安装包规范为 <code>Dawnstack-{version}-{os}-{arch}.{ext}</code>；下载后可在版本记录或产品发布页核对 SHA-256，Dawnstack 还可前往正品验证页核对签发记录。</p>
+          </div>
+          <a class="security-link" href="https://xustack-download.pages.dev/verify/" target="_blank" rel="noopener">
+            前往正品验证
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          </a>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div class="footer-main wrap">
+          <div class="footer-brand">
+            <a class="brand" href="#" aria-label="Dawnstack 产品中心 首页">
+              <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="brand-copy">
+                <span class="brand-name">Dawnstack</span>
+                <span class="brand-sub">产品中心 <i></i> PRODUCT LIBRARY</span>
+              </span>
+            </a>
+            <p>把好用的软件，放在容易找到的地方。一个入口，浏览团队持续推出的全部产品。</p>
+          </div>
+          <div class="footer-nav" aria-label="页脚导航">
+            <div class="footer-col">
+              <strong>产品</strong>
+              <a href="#products">全部产品</a>
+              <a href="#history">更新日志</a>
+              <a href="#trust">下载保障</a>
+            </div>
+            <div class="footer-col">
+              <strong>支持</strong>
+              <a href="#manual">使用手册</a>
+              <a href="https://xustack-download.pages.dev/verify/" target="_blank" rel="noopener">正品验证</a>
+              <a href="#security">安全下载说明</a>
+            </div>
           </div>
         </div>
-
-        <div class="links">
-          <a id="shaLink" href="#" target="_blank" rel="noopener">SHA256SUMS</a>
-          <a href="manual/dawnstack-manual-v1.3.9.pdf">操作手册 PDF</a>
-          <a href="#history">历史版本与更新记录</a>
-          <a href="https://xustack-download.pages.dev/verify/">正品验证页</a>
+        <div class="footer-bottom wrap">
+          <span>© <span id="year"></span> Dawnstack 产品团队</span>
+          <span>官方下载：<a href="https://xustack-download.pages.dev/">xustack-download.pages.dev</a></span>
+          <span>统计仅保存下载次数、时间与粗略地区，不保存 IP、Cookie 或设备标识。</span>
         </div>
-      </section>
+      </footer>
+    </div>
 
-      <section class="manual-card" id="manual">
-        <div class="manual-info">
-          <span class="manual-kicker">USER MANUAL · V1.3.9</span>
-          <h2>Dawnstack 用户操作手册</h2>
-          <p>覆盖下载安装、20 个预置引擎与推荐模型、会话与消息复制、汇智厅研发岗位群聊（图片与附件、收藏、删除）、工作流编排、知识库、自动更新与正品溯源、独立 Release Console 与常见问题。</p>
+    <div class="auth-backdrop hidden" id="authBackdrop" role="presentation" aria-hidden="true">
+      <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-describedby="authSubtitle">
+        <div class="auth-showcase">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <p class="auth-showcase-eyebrow">DAWNSTACK PRODUCT LIBRARY</p>
+          <h3>一个入口，<br />发现<span>更多好工具。</span></h3>
+          <p>登录后查看全部产品、官方安装包与版本记录。Dawnstack 产品中心会持续收录新的软件作品。</p>
+          <div class="auth-showcase-chips"><span>官方安装包</span><span>版本记录</span><span>正品验证</span></div>
         </div>
-        <div class="manual-actions">
-          <a class="manual-btn primary" href="manual/dawnstack-manual-v1.3.9.pdf" download>下载操作手册 PDF</a>
-          <a class="manual-btn" href="manual/">在线阅读</a>
+        <div class="auth-panel">
+          <button type="button" class="auth-close" id="authClose" aria-label="关闭登录窗口">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+          <h2 id="authTitle">登录后下载</h2>
+          <p class="auth-sub" id="authSubtitle">登录 Dawnstack 下载站账号后即可下载官方安装包与操作手册。</p>
+          <div class="auth-tabs" role="tablist" aria-label="登录或注册">
+            <button type="button" class="on" id="authTabLogin" role="tab" aria-selected="true">登录</button>
+            <button type="button" id="authTabRegister" role="tab" aria-selected="false">注册新账号</button>
+          </div>
+          <form id="authForm" novalidate>
+            <label class="auth-field hidden" id="authNicknameField">
+              <span>用户名</span>
+              <input id="authNickname" name="nickname" maxlength="32" autocomplete="username" placeholder="例如：小艾" />
+            </label>
+            <label class="auth-field">
+              <span>邮箱</span>
+              <input id="authEmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com" />
+            </label>
+            <label class="auth-field">
+              <span>密码</span>
+              <input id="authPassword" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="至少 8 位" />
+            </label>
+            <div class="auth-error hidden" id="authError" role="alert"></div>
+            <button type="submit" class="auth-submit" id="authSubmit">登录并下载</button>
+          </form>
+          <p class="auth-foot">该用户名和密码同时作为安装 Dawnstack 后的客户端登录账号（也可用注册邮箱登录）。密码经加盐 PBKDF2 派生后保存，不保存明文。</p>
         </div>
-      </section>
-
-      <section class="history" id="history">
-        <h2>历史版本与更新记录</h2>
-        <p class="history-desc">此处列出各个已发布版本的安装包与更新说明，安装包均通过官方站内下载服务获取；下载次数按版本与安装包累计。</p>
-        <div id="historyList" class="history-empty">正在读取历史版本…</div>
-      </section>
-
-      <div class="note">
-        <b>安全提示：</b>官方安装包命名格式为 <code>Dawnstack-{version}-{os}-{arch}.{ext}</code>。下载后请核对历史版本列表中的
-        <code>SHA256SUMS</code>；安装后可在客户端「关于」页查看防伪溯源码，并通过
-        <a href="https://xustack-download.pages.dev/verify/">正品验证页</a> 核对签发记录。若页面未能识别你的系统，可手动选择对应平台。
-      </div>
-
-      <div class="foot">
-        © <span id="year"></span> Dawnstack 产品团队<br />
-        官网：<a href="https://xustack-download.pages.dev/">xustack-download.pages.dev</a>（Cloudflare 加速下载）<br />
-        下载数据来自官方发布记录；统计保存下载次数、服务器时间与 Cloudflare 提供的粗略地区，不保存 IP、Cookie 或设备标识。
       </div>
     </div>
 
-    <div class="auth-backdrop hidden" id="authBackdrop" role="presentation">
-      <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-        <button type="button" class="auth-close" id="authClose" aria-label="关闭">×</button>
-        <div class="auth-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-        </div>
-        <h2 id="authTitle">登录后下载</h2>
-        <p class="auth-sub" id="authSubtitle">登录 Dawnstack 下载站账号后即可下载官方安装包与操作手册。</p>
-        <div class="auth-tabs" role="tablist">
-          <button type="button" class="on" id="authTabLogin" role="tab" aria-selected="true">登录</button>
-          <button type="button" id="authTabRegister" role="tab" aria-selected="false">注册新账号</button>
-        </div>
-        <form id="authForm" novalidate>
-          <label class="auth-field hidden" id="authNicknameField"><span>用户名</span><input id="authNickname" name="nickname" maxlength="32" autocomplete="username" placeholder="例如：小艾"></label>
-          <label class="auth-field"><span>邮箱</span><input id="authEmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com"></label>
-          <label class="auth-field"><span>密码</span><input id="authPassword" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="至少 8 位"></label>
-          <div class="auth-error hidden" id="authError" role="alert"></div>
-          <button type="submit" class="auth-submit" id="authSubmit">登录并下载</button>
-        </form>
-        <p class="auth-foot">该用户名和密码同时作为安装 Dawnstack 后的客户端登录账号（也可用注册邮箱登录）。密码经加盐 PBKDF2 派生后保存，不保存明文。</p>
-      </div>
-    </div>
-
-    <script>
-      (function () {
-        // 官方 Cloudflare 站点使用同源 API；旧 GitHub Pages 镜像也指向官方接口，不再直连 GitHub
-        var SITE = /(^|\.)xustack-download\.pages\.dev$/i.test(location.hostname)
-          ? location.origin
-          : 'https://xustack-download.pages.dev'
-        var API = SITE + '/api/latest'
-        var RELEASES_API = SITE + '/api/releases'
-        var DOWNLOAD_STATS_API = SITE + '/api/download-stats'
-        var assets = []
-        var release = null
-        var releasesData = []
-        var downloadStats = null
-        var statsByAsset = {}
-        var statsByRelease = {}
-        var currentUser = null
-        var authMode = 'login'
-        var pendingDownload = ''
-        var authBusy = false
-        var siteDataLoaded = false
-        var pageContentEl = document.getElementById('pageContent')
-
-        document.getElementById('year').textContent = new Date().getFullYear()
-
-        function detectOS() {
-          var ua = navigator.userAgent || ''
-          if (/Windows NT|Win64|Win32/i.test(ua)) return 'windows'
-          if (/Mac OS X|Macintosh/i.test(ua)) return 'macos'
-          if (/Linux|X11/i.test(ua)) return 'linux'
-          return 'windows'
-        }
-
-        var detected = detectOS()
-        Array.prototype.forEach.call(document.querySelectorAll('.card'), function (card) {
-          if (card.getAttribute('data-os') === detected) card.classList.add('detected')
-        })
-
-        function formatSize(bytes) {
-          if (!bytes || bytes < 0) return ''
-          var mb = bytes / 1024 / 1024
-          if (mb >= 1024) return (mb / 1024).toFixed(2) + ' GB'
-          return mb.toFixed(1) + ' MB'
-        }
-
-        function formatDate(value) {
-          if (!value) return ''
-          var d = new Date(value)
-          if (isNaN(d.getTime())) return ''
-          return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-        }
-
-        function formatDateTime(value) {
-          if (!value) return ''
-          var d = new Date(value)
-          if (isNaN(d.getTime())) return ''
-          // 北京时间固定为 UTC+8，无夏令时；按 UTC 字段输出，避免受访问者本地时区影响。
-          var bj = new Date(d.getTime() + 8 * 60 * 60 * 1000)
-          var p = function (n) { return String(n).padStart(2, '0') }
-          return bj.getUTCFullYear() + '-' + p(bj.getUTCMonth() + 1) + '-' + p(bj.getUTCDate()) + ' ' +
-            p(bj.getUTCHours()) + ':' + p(bj.getUTCMinutes()) + ':' + p(bj.getUTCSeconds())
-        }
-
-        var regionDisplayNames = null
-        try {
-          if (typeof Intl !== 'undefined' && Intl.DisplayNames) regionDisplayNames = new Intl.DisplayNames(['zh-CN'], { type: 'region' })
-        } catch (e) {
-          regionDisplayNames = null
-        }
-
-        function countryName(code) {
-          var value = String(code || '').toUpperCase()
-          if (!value) return ''
-          if (regionDisplayNames) {
-            try {
-              var name = regionDisplayNames.of(value)
-              if (name) return name
-            } catch (e) {}
-          }
-          return value
-        }
-
-        function formatLocation(country, region, city) {
-          var parts = []
-          var c = countryName(country)
-          if (c) parts.push(c)
-          if (region) parts.push(String(region))
-          if (city) parts.push(String(city))
-          return parts.length ? parts.join(' · ') : '未知地区'
-        }
-
-        function escapeHtml(value) {
-          return String(value == null ? '' : value)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;')
-        }
-
-        function findAsset(patterns) {
-          for (var i = 0; i < patterns.length; i++) {
-            for (var j = 0; j < assets.length; j++) {
-              if (patterns[i].test(assets[j].name)) return assets[j]
-            }
-          }
-          return null
-        }
-
-        function formatCount(value) {
-          var n = Math.max(0, Number(value) || 0)
-          return n.toLocaleString('zh-CN')
-        }
-
-        function applyStats(data) {
-          statsByAsset = {}
-          statsByRelease = {}
-          downloadStats = data && typeof data === 'object' ? data : { available: false }
-          if (downloadStats.available) {
-            ;(downloadStats.assets || []).forEach(function (item) {
-              var downloads = Math.max(0, Number(item.downloads) || 0)
-              statsByAsset[item.tag + '\n' + item.name] = downloads
-              // 历史版本列表只属于 Dawnstack；CodeGuard 安装包单独计入对应产品卡片，不混入 Dawnstack 版本次数。
-              if (!/^cpcm-windows-x64\.zip$/i.test(String(item.name || ''))) {
-                statsByRelease[item.tag] = (statsByRelease[item.tag] || 0) + downloads
-              }
-            })
-          }
-          var chip = document.getElementById('downloadTotal')
-          chip.classList.remove('hidden')
-          if (downloadStats.available) {
-            chip.classList.remove('unavailable')
-            chip.innerHTML = '累计下载 <b>' + escapeHtml(formatCount(downloadStats.total)) + '</b> 次'
-          } else {
-            chip.classList.add('unavailable')
-            chip.textContent = '下载统计暂不可用'
-          }
-          updateProductCounts()
-          renderActivity(downloadStats)
-        }
-
-        function renderActivity(data) {
-          var totalEl = document.getElementById('activityTotal')
-          var latestEl = document.getElementById('activityLatest')
-          var trackedEl = document.getElementById('activityTracked')
-          var legend = document.getElementById('activityLegend')
-          var legendText = document.getElementById('activityLegendText')
-          var geoWrap = document.getElementById('activityGeoWrap')
-          var geoEl = document.getElementById('activityGeo')
-          var rowsEl = document.getElementById('activityRows')
-          if (!totalEl || !rowsEl) return
-          var available = !!(data && data.available)
-          if (!available) {
-            totalEl.textContent = '—'
-            latestEl.textContent = '—'
-            trackedEl.textContent = '—'
-            legend.classList.add('hidden')
-            geoWrap.classList.add('hidden')
-            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="5">下载动态暂时不可用，请稍后刷新重试。</td></tr>'
-            return
-          }
-          var total = Math.max(0, Number(data.total) || 0)
-          var events = Array.isArray(data.events) ? data.events : []
-          var locations = Array.isArray(data.locations) ? data.locations : []
-          var detailAvailable = !!data.detailAvailable
-          var tracked = Math.max(0, Number(data.eventsTotal) || 0)
-          totalEl.textContent = formatCount(total)
-          trackedEl.textContent = detailAvailable ? formatCount(tracked) : '—'
-          var latest = events.length > 0 && events[0].at ? events[0].at : data.updatedAt
-          latestEl.textContent = latest ? formatDateTime(latest) : '—'
-
-          var notice = ''
-          if (!detailAvailable) {
-            notice = '下载明细暂时不可用；累计下载次数仍正常显示。'
-          } else if (tracked === 0 && total > 0) {
-            notice = '目前累计 ' + formatCount(total) + ' 次下载均为本次升级前的历史累计：只保留总数，没有逐条时间与地点。升级后的下一次下载会出现在下方列表中。'
-          } else if (tracked > 0 && total > tracked) {
-            notice = '累计 ' + formatCount(total) + ' 次下载中，有 ' + formatCount(total - tracked) + ' 次为升级前的历史汇总（仅有次数，无时间与地点）；逐条明细已记录 ' + formatCount(tracked) + ' 次。'
-          }
-          if (notice) {
-            legendText.textContent = notice
-            legend.classList.remove('hidden')
-          } else {
-            legend.classList.add('hidden')
-          }
-
-          if (detailAvailable && locations.length > 0) {
-            geoWrap.classList.remove('hidden')
-            geoEl.innerHTML = locations.map(function (item) {
-              var count = Math.max(0, Number(item.downloads) || 0)
-              return '<span class="geo-chip">' + escapeHtml(formatLocation(item.country, item.region, item.city)) +
-                '<b>' + escapeHtml(formatCount(count)) + ' 次</b></span>'
-            }).join('')
-          } else {
-            geoWrap.classList.add('hidden')
-          }
-
-          if (!detailAvailable) {
-            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="5">下载明细暂时不可用；累计次数仍可正常查看。</td></tr>'
-            return
-          }
-          if (events.length === 0) {
-            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="5">暂无下载明细。历史累计只有总数；升级后的下一次下载将在这里显示用户名、时间、版本与地点。</td></tr>'
-            return
-          }
-          rowsEl.innerHTML = events.map(function (ev, index) {
-            var unknown = !ev.country && !ev.region && !ev.city
-            var place = formatLocation(ev.country, ev.region, ev.city)
-            return '<tr' + (index === 0 ? ' class="is-latest"' : '') + '>' +
-              '<td class="time"><time datetime="' + escapeHtml(ev.at || '') + '">' + escapeHtml(formatDateTime(ev.at) || '—') + '</time></td>' +
-              '<td class="user' + (ev.userName ? '' : ' unknown') + '">' + escapeHtml(ev.userName || '匿名用户') + '</td>' +
-              '<td class="ver">' + escapeHtml(ev.tag || '—') + '</td>' +
-              '<td class="file" title="' + escapeHtml(ev.name || '') + '">' + escapeHtml(ev.name || '—') + '</td>' +
-              '<td class="place' + (unknown ? ' unknown' : '') + '">' + escapeHtml(place) + '</td>' +
-            '</tr>'
-          }).join('')
-        }
-
-        var assetPatterns = {
-          windows: [/^Dawnstack-.*-windows-x64\.(zip|exe|msi)$/i, /^Dawnstack-.*-windows-.*\.(zip|exe|msi)$/i],
-          macos: [/^Dawnstack-.*-macos-aarch64\.dmg$/i, /^Dawnstack-.*-macos-.*\.dmg$/i, /^Dawnstack-.*-macos-aarch64\.zip$/i],
-          linux: [/^Dawnstack-.*-linux-amd64\.AppImage$/i, /^Dawnstack-.*-linux-.*\.AppImage$/i]
-        }
-
-        // 每个产品 / 平台安装包的累计下载次数：按安装包文件名汇总所有已发布版本。
-        function productDownloadTotal(key) {
-          if (!downloadStats || !downloadStats.available) return null
-          var total = 0
-          ;(downloadStats.assets || []).forEach(function (item) {
-            var name = String((item && item.name) || '')
-            var matched = false
-            if (key === 'codeguard') matched = /^cpcm-windows-x64\.zip$/i.test(name)
-            else if (assetPatterns[key]) matched = assetPatterns[key].some(function (re) { return re.test(name) })
-            if (matched) total += Math.max(0, Number(item && item.downloads) || 0)
-          })
-          return total
-        }
-
-        function updateProductCounts() {
-          Array.prototype.forEach.call(document.querySelectorAll('[data-product-count]'), function (el) {
-            var total = productDownloadTotal(el.getAttribute('data-product-count'))
-            var value = el.querySelector('b')
-            if (!value) return
-            if (total === null) {
-              el.classList.add('unavailable')
-              el.title = '下载统计暂不可用'
-              value.textContent = '—'
-            } else {
-              el.classList.remove('unavailable')
-              el.title = '该产品通过官方下载站的累计完整下载次数'
-              value.textContent = formatCount(total)
-            }
-          })
-        }
-
-        function applyAsset(os, asset) {
-          var btn = document.querySelector('[data-download="' + os + '"]')
-          var disabled = document.querySelector('[data-disabled="' + os + '"]')
-          var meta = document.querySelector('[data-meta="' + os + '"]')
-          if (asset) {
-            btn.href = SITE + (asset.download || '')
-            btn.target = '_blank'
-            btn.rel = 'noopener'
-            btn.classList.remove('hidden')
-            btn.classList.add('primary')
-            btn.textContent = (currentUser ? '下载 ' : '登录后下载 ') + osLabel(os) + ' 安装包'
-            if (disabled) disabled.classList.add('hidden')
-            meta.textContent = asset.name + (asset.size ? ' · ' + formatSize(asset.size) : '')
-          } else {
-            btn.classList.add('hidden')
-            if (disabled) disabled.classList.remove('hidden')
-            meta.textContent = '当前版本暂未提供该平台安装包'
-          }
-        }
-
-        function osLabel(os) {
-          if (os === 'windows') return 'Windows'
-          if (os === 'macos') return 'macOS'
-          return 'Linux'
-        }
-
-        function render() {
-          var pill = document.getElementById('versionPill')
-          var meta = document.getElementById('releaseMeta')
-          var notes = document.getElementById('releaseNotesLink')
-          if (!release) {
-            pill.className = 'pill warn'
-            pill.innerHTML = '<i></i>无法读取最新版本'
-            meta.textContent = '请稍后重试，或查看下方历史版本'
-            Array.prototype.forEach.call(document.querySelectorAll('.card'), function (card) {
-              var os = card.getAttribute('data-os')
-              var btn = document.querySelector('[data-download="' + os + '"]')
-              btn.classList.add('hidden')
-              btn.removeAttribute('href')
-              var disabled = document.querySelector('[data-disabled="' + os + '"]')
-              if (disabled) disabled.classList.remove('hidden')
-            })
-            return
-          }
-          pill.className = 'pill'
-          pill.innerHTML = '<i></i>最新版本 v' + String(release.tag || '').replace(/^v/i, '')
-          meta.textContent = (release.publishedAt ? '发布于 ' + formatDate(release.publishedAt) : '') + (release.name ? ' · ' + release.name : '')
-          notes.href = '#history'
-          Array.prototype.forEach.call(['windows', 'macos', 'linux'], function (os) {
-            applyAsset(os, findAsset(assetPatterns[os]))
-          })
-          var shaLink = document.getElementById('shaLink')
-          if (release.checksum && release.checksum.download) shaLink.href = SITE + release.checksum.download
-          else shaLink.classList.add('hidden')
-        }
-
-        function renderHistory(releases) {
-          var box = document.getElementById('historyList')
-          if (!releases || releases.length === 0) {
-            box.className = 'history-empty'
-            box.textContent = '暂无历史版本记录'
-            return
-          }
-          box.className = ''
-          box.innerHTML = releases.map(function (item) {
-            var downloads = (item.assets || []).map(function (asset, idx) {
-              var label = idx === 0 && /\.(exe|zip|msi)$/i.test(asset.name) ? (/\.zip$/i.test(asset.name) ? '下载安装包（ZIP）' : '下载安装包') : asset.name
-              var count = downloadStats && downloadStats.available ? statsByAsset[item.tag + '\n' + asset.name] || 0 : 0
-              return '<a class="mini-btn' + (idx === 0 ? ' primary' : '') + '" href="' + escapeHtml(SITE + asset.download) + '">' + escapeHtml(label) +
-                (count > 0 ? '<span class="mini-stat">' + escapeHtml(formatCount(count)) + ' 次</span>' : '') + '</a>'
-            })
-            if (item.checksum && item.checksum.download) {
-              downloads.push('<a class="mini-btn" href="' + escapeHtml(SITE + item.checksum.download) + '">SHA256SUMS</a>')
-            }
-            var notes = String(item.notes || '').trim()
-            var releaseTotal = downloadStats && downloadStats.available ? statsByRelease[item.tag] || 0 : 0
-            return (
-              '<div class="release-row" id="release-' + escapeHtml(item.tag) + '">' +
-                '<div class="release-head"><b>v' + escapeHtml(String(item.tag || '').replace(/^v/i, '')) + '</b>' +
-                '<span>' + escapeHtml(item.name || '') + '</span>' +
-                '<span>' + escapeHtml(formatDate(item.publishedAt)) + '</span>' +
-                (releaseTotal > 0 ? '<span class="release-total">累计 ' + escapeHtml(formatCount(releaseTotal)) + ' 次下载</span>' : '') +
-                '</div>' +
-                (downloads.length ? '<div class="release-downloads">' + downloads.join('') + '</div>' : '') +
-                (notes ? '<details class="release-notes"><summary>更新记录</summary><pre>' + escapeHtml(notes) + '</pre></details>' : '') +
-              '</div>'
-            )
-          }).join('')
-        }
-
-        function safeNext(value) {
-          if (!value) return ''
-          try {
-            var u = new URL(String(value), location.origin)
-            if (u.origin !== SITE && u.origin !== location.origin) return ''
-            if (/^\/dl\//.test(u.pathname) || u.pathname.indexOf('/manual/') === 0) return u.pathname + u.search
-          } catch (e) {}
-          return ''
-        }
-
-        function setAuthMode(mode) {
-          authMode = mode === 'register' ? 'register' : 'login'
-          var register = authMode === 'register'
-          document.getElementById('authTabLogin').classList.toggle('on', !register)
-          document.getElementById('authTabRegister').classList.toggle('on', register)
-          document.getElementById('authTabLogin').setAttribute('aria-selected', String(!register))
-          document.getElementById('authTabRegister').setAttribute('aria-selected', String(register))
-          document.getElementById('authNicknameField').classList.toggle('hidden', !register)
-          document.getElementById('authTitle').textContent = register ? '注册下载账号' : '登录后下载'
-          document.getElementById('authPassword').setAttribute('autocomplete', register ? 'new-password' : 'current-password')
-          document.getElementById('authSubmit').textContent = register ? '注册并下载' : '登录并下载'
-          document.getElementById('authError').classList.add('hidden')
-        }
-
-        function openAuth(mode, message) {
-          setAuthMode(mode || 'login')
-          document.getElementById('authSubtitle').textContent = message || '请先注册并登录 Dawnstack 下载站账号，登录后才能查看下载信息和下载。'
-          document.getElementById('authBackdrop').classList.remove('hidden')
-          document.body.style.overflow = 'hidden'
-          setTimeout(function () {
-            var target = authMode === 'register' ? document.getElementById('authNickname') : document.getElementById('authEmail')
-            if (target) target.focus()
-          }, 30)
-        }
-
-        function closeAuth() {
-          document.getElementById('authBackdrop').classList.add('hidden')
-          document.body.style.overflow = ''
-          document.getElementById('authError').classList.add('hidden')
-        }
-
-        function renderAccount() {
-          var area = document.getElementById('accountArea')
-          var notice = document.getElementById('authNotice')
-          if (currentUser) {
-            var name = currentUser.nickname || currentUser.email || '用户'
-            area.innerHTML = '<span class="account-user" title="' + escapeHtml(currentUser.email || '') + '"><i>' +
-              escapeHtml(name.slice(0, 1).toUpperCase()) + '</i>' + escapeHtml(name) +
-              '</span><button type="button" class="account-logout" id="accountLogoutBtn">退出</button>'
-            notice.classList.add('hidden')
-            document.getElementById('accountLogoutBtn').onclick = function () {
-              fetch(SITE + '/api/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } }).catch(function () {})
-              currentUser = null
-              release = null
-              assets = []
-              releasesData = []
-              downloadStats = null
-              siteDataLoaded = false
-              pageContentEl.classList.add('hidden')
-              renderAccount()
-              openAuth('login', '已退出登录。请重新登录后查看下载信息和下载。')
-            }
-          } else {
-            area.innerHTML = '<button type="button" class="account-login" id="accountLoginBtn">注册 / 登录</button>'
-            notice.classList.remove('hidden')
-            document.getElementById('accountLoginBtn').onclick = function () { openAuth('login') }
-          }
-          if (release) render()
-        }
-
-        function authFailure(message) {
-          var box = document.getElementById('authError')
-          box.textContent = message
-          box.classList.remove('hidden')
-        }
-
-        document.getElementById('authForm').addEventListener('submit', function (event) {
-          event.preventDefault()
-          if (authBusy) return
-          var email = document.getElementById('authEmail').value.trim()
-          var password = document.getElementById('authPassword').value
-          var nickname = document.getElementById('authNickname').value.trim()
-          if (!email || !password) return authFailure('请输入邮箱和密码。')
-          if (authMode === 'register' && !nickname) return authFailure('请填写用户名。')
-          var payload = authMode === 'register' ? { email: email, nickname: nickname, password: password } : { email: email, password: password }
-          authBusy = true
-          var submit = document.getElementById('authSubmit')
-          var original = submit.textContent
-          submit.disabled = true
-          submit.textContent = authMode === 'register' ? '正在注册…' : '正在登录…'
-          document.getElementById('authError').classList.add('hidden')
-          fetch(SITE + '/api/auth/' + authMode, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            credentials: 'same-origin',
-            body: JSON.stringify(payload)
-          })
-            .then(function (res) {
-              return res.json().catch(function () { return null }).then(function (data) {
-                if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || '操作失败，请稍后重试')
-                return data
-              })
-            })
-            .then(function (data) {
-              authBusy = false
-              submit.disabled = false
-              submit.textContent = original
-              currentUser = data.user || null
-              document.getElementById('authPassword').value = ''
-              closeAuth()
-              renderAccount()
-              if (currentUser) ensureSiteDataLoaded()
-              var next = pendingDownload
-              pendingDownload = ''
-              if (next) window.location.href = next
-              else {
-                try { history.replaceState(null, '', location.pathname + location.hash) } catch (e) {}
-              }
-            })
-            .catch(function (err) {
-              authBusy = false
-              submit.disabled = false
-              submit.textContent = original
-              authFailure(err && err.message ? err.message : '操作失败，请稍后重试')
-            })
-        })
-        document.getElementById('authTabLogin').onclick = function () { setAuthMode('login') }
-        document.getElementById('authTabRegister').onclick = function () { setAuthMode('register') }
-        document.getElementById('authClose').onclick = closeAuth
-        document.getElementById('authNoticeBtn').onclick = function () { openAuth('register', '注册并登录后即可下载官方安装包与操作手册。') }
-        document.getElementById('authBackdrop').addEventListener('click', function (event) {
-          if (event.target === event.currentTarget) closeAuth()
-        })
-        document.addEventListener('keydown', function (event) {
-          if (event.key === 'Escape' && !document.getElementById('authBackdrop').classList.contains('hidden')) closeAuth()
-        })
-        document.addEventListener(
-          'click',
-          function (event) {
-            if (currentUser) return
-            var link = event.target && event.target.closest ? event.target.closest('a[href]') : null
-            if (!link) return
-            var target
-            try { target = new URL(link.getAttribute('href'), location.href) } catch (e) { return }
-            if (target.pathname.indexOf('/dl/') !== 0 && target.pathname.indexOf('/manual/') !== 0) return
-            event.preventDefault()
-            pendingDownload = target.pathname + target.search
-            openAuth('login', '登录后即可开始下载；还没有账号可切换到「注册新账号」。')
-          },
-          true
-        )
-
-        function ensureSiteDataLoaded() {
-          if (siteDataLoaded || !currentUser) return
-          siteDataLoaded = true
-          loadSiteData()
-        }
-
-        function loadAuth() {
-          return fetch(SITE + '/api/auth/me', { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' })
-            .then(function (res) { return res.ok ? res.json() : null })
-            .then(function (data) {
-              currentUser = data && data.authenticated ? data.user : null
-              var q = new URLSearchParams(location.search)
-              if (q.get('login') === '1') {
-                pendingDownload = safeNext(q.get('next') || '') || pendingDownload
-                if (currentUser && pendingDownload) {
-                  var go = pendingDownload
-                  pendingDownload = ''
-                  window.location.href = go
-                  return
-                }
-              }
-              renderAccount()
-              if (currentUser) {
-                pageContentEl.classList.remove('hidden')
-                ensureSiteDataLoaded()
-              } else {
-                pageContentEl.classList.add('hidden')
-                openAuth('login', q.get('login') === '1' ? '请先登录后再下载。' : '请先注册并登录。登录后才能查看下载站全部信息和下载安装包。')
-              }
-            })
-            .catch(function () {
-              currentUser = null
-              pageContentEl.classList.add('hidden')
-              renderAccount()
-              openAuth('login', '登录状态校验失败，请登录后查看下载信息。')
-            })
-        }
-
-        function loadSiteData() {
-        loadDownloadStats()
-        fetch(API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
-          .then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status)
-            return res.json()
-          })
-          .then(function (data) {
-            release = data && data.release ? data.release : null
-            assets = release && Array.isArray(release.assets) ? release.assets : []
-            render()
-          })
-          .catch(function () {
-            release = null
-            render()
-          })
-
-        fetch(RELEASES_API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
-          .then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status)
-            return res.json()
-          })
-          .then(function (data) {
-            releasesData = Array.isArray(data.releases) ? data.releases : []
-            renderHistory(releasesData)
-          })
-          .catch(function () {
-            releasesData = []
-            renderHistory([])
-          })
-
-        }
-        var statsLoading = false
-        function loadDownloadStats() {
-          if (statsLoading) return
-          statsLoading = true
-          fetch(DOWNLOAD_STATS_API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
-            .then(function (res) {
-              if (!res.ok) throw new Error('HTTP ' + res.status)
-              return res.json()
-            })
-            .then(function (data) {
-              applyStats(data)
-            })
-            .catch(function () {
-              applyStats({ available: false })
-            })
-            .then(function () {
-              statsLoading = false
-              if (releasesData.length > 0) renderHistory(releasesData)
-            })
-        }
-        loadAuth()
-        window.setInterval(function () {
-          if (!document.hidden && currentUser) loadDownloadStats()
-        }, 60000)
-      })()
-    </script>
+    <script src="app.js?v=20261221.3" defer></script>
   </body>
 </html>
