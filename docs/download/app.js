@@ -25,6 +25,11 @@
     stats: null,
     statsLoaded: false,
     statsFingerprint: '',
+    messages: [],
+    publicMessages: [],
+    messagesLoaded: false,
+    messagesLoading: false,
+    messagesError: false,
     category: 'all',
     query: '',
     sort: 'recommended'
@@ -36,6 +41,7 @@
   var authBusy = false
   var siteDataLoaded = false
   var statsLoading = false
+  var messageSubmitting = false
   var lastFocusedElement = null
   var detectedOS = detectOS()
 
@@ -50,6 +56,19 @@
   var heroStageEl = document.getElementById('heroStage')
   var manualSectionEl = document.getElementById('manual')
   var manualContentEl = document.getElementById('manualContent')
+  var messageFormEl = document.getElementById('messageForm')
+  var messageContentEl = document.getElementById('messageContent')
+  var messageCounterEl = document.getElementById('messageCounter')
+  var messageErrorEl = document.getElementById('messageError')
+  var messageSuccessEl = document.getElementById('messageSuccess')
+  var messageSubmitEl = document.getElementById('messageSubmit')
+  var messageSubmitHtml = messageSubmitEl ? messageSubmitEl.innerHTML : ''
+  var messageListEl = document.getElementById('messageList')
+  var messageSummaryEl = document.getElementById('messageSummary')
+  var publicMessagesEl = document.getElementById('publicMessages')
+  var publicListEl = document.getElementById('publicList')
+  var publicCountEl = document.getElementById('publicCount')
+  var communityQrEl = document.getElementById('communityQr')
   var historyListEl = document.getElementById('historyList')
   var historyCountEl = document.getElementById('historyCount')
   var upcomingBarEl = document.getElementById('upcomingBar')
@@ -144,6 +163,16 @@
     var d = new Date(value)
     if (isNaN(d.getTime())) return ''
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  }
+
+  function formatDateTime(value) {
+    if (!value) return ''
+    var d = new Date(value)
+    if (isNaN(d.getTime())) return ''
+    // 与 Release Console 一致：固定按北京时间（UTC+8）展示。
+    var bj = new Date(d.getTime() + 8 * 60 * 60 * 1000)
+    var p = function (n) { return String(n).padStart(2, '0') }
+    return bj.getUTCFullYear() + '-' + p(bj.getUTCMonth() + 1) + '-' + p(bj.getUTCDate()) + ' ' + p(bj.getUTCHours()) + ':' + p(bj.getUTCMinutes())
   }
 
   function formatCount(value) {
@@ -309,7 +338,7 @@
         '<h3>' + escapeHtml(front.name) + '</h3>' +
         '<p>' + escapeHtml(front.tagline || '') + '</p>' +
         '<div class="stage-platforms">' + platformChips(front) + '</div>' +
-        '<div class="stage-card-foot"><span>DAWNSTACK PRODUCT LIBRARY</span>' + ICON_ARROW_UP_RIGHT + '</div>' +
+        '<div class="stage-card-foot"><span>DAWNSTACK PRODUCT CENTER</span>' + ICON_ARROW_UP_RIGHT + '</div>' +
       '</div>'
 
     heroStageEl.innerHTML =
@@ -341,6 +370,13 @@
         totalStat.title = state.statsLoaded ? '下载统计暂不可用' : '正在读取下载统计'
       }
     }
+  }
+
+  // 微信群二维码有有效期：到期后在页面上明确提示，避免用户扫描失效的群码。
+  function updateCommunityQrState() {
+    if (!communityQrEl) return
+    var expiresAt = Date.parse(communityQrEl.getAttribute('data-expires') || '')
+    communityQrEl.classList.toggle('is-expired', !isNaN(expiresAt) && Date.now() > expiresAt)
   }
 
   // ------------------------------------------------------------------------
@@ -752,6 +788,160 @@
   }
 
   // ------------------------------------------------------------------------
+  // Message board: public team posts + private feedback with official replies
+  // ------------------------------------------------------------------------
+
+  var ICON_MESSAGE_PUBLIC =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.6 7.6 0 0 1-8 7.7 8.6 8.6 0 0 1-3.2-.7L4 20l1.2-3.8A7.5 7.5 0 0 1 4 11.5a7.6 7.6 0 0 1 8-7.7 7.6 7.6 0 0 1 8 7.7Z"/><path d="M8.6 11.5h.01M12 11.5h.01M15.4 11.5h.01" stroke-width="2.2"/></svg>'
+  var ICON_MESSAGE_REPLY =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8 4 13l5 5M4 13h9.5a5.5 5.5 0 0 1 5.5 5.5V20"/></svg>'
+  var ICON_MESSAGE_WAIT =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 1.8"/></svg>'
+  var ICON_MESSAGE_EMPTY =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.6 7.6 0 0 1-8 7.7 8.6 8.6 0 0 1-3.2-.7L4 20l1.2-3.8A7.5 7.5 0 0 1 4 11.5a7.6 7.6 0 0 1 8-7.7 7.6 7.6 0 0 1 8 7.7Z"/><path d="M8.5 11.5h7"/></svg>'
+
+  function renderPublicMessages() {
+    if (!publicMessagesEl || !publicListEl) return
+    var items = Array.isArray(state.publicMessages) ? state.publicMessages : []
+    if (!state.messagesLoaded || items.length === 0) {
+      publicMessagesEl.classList.add('hidden')
+      publicListEl.innerHTML = ''
+      return
+    }
+    publicMessagesEl.classList.remove('hidden')
+    if (publicCountEl) publicCountEl.textContent = formatCount(items.length) + ' 条公开留言'
+    publicListEl.innerHTML = items.map(function (item) {
+      return '<article class="public-message">' +
+        '<span class="public-message-icon" aria-hidden="true">' + ICON_MESSAGE_PUBLIC + '</span>' +
+        '<div class="public-message-body">' +
+          '<p class="public-message-content">' + escapeHtml(item.content || '') + '</p>' +
+          '<div class="public-message-meta"><b>Dawnstack 产品团队</b><span>·</span><time datetime="' + escapeHtml(item.createdAt || '') + '">' +
+            escapeHtml(formatDateTime(item.createdAt)) + '</time></div>' +
+        '</div>' +
+      '</article>'
+    }).join('')
+  }
+
+  function messageItemHtml(item) {
+    var replied = !!(item && item.reply && item.reply.content)
+    var created = formatDateTime(item && item.createdAt)
+    var replyHtml = ''
+    if (replied) {
+      replyHtml =
+        '<div class="message-reply">' +
+          '<div class="message-reply-head">' + ICON_MESSAGE_REPLY + '<span>官方回复</span>' +
+            '<time datetime="' + escapeHtml(item.reply.repliedAt || '') + '">' + escapeHtml(formatDateTime(item.reply.repliedAt)) + '</time>' +
+          '</div>' +
+          '<p class="message-reply-content">' + escapeHtml(item.reply.content) + '</p>' +
+          '<span class="message-reply-author">' + escapeHtml(item.reply.repliedBy || 'Dawnstack 产品团队') + '</span>' +
+        '</div>'
+    } else {
+      replyHtml = '<p class="message-waiting">' + ICON_MESSAGE_WAIT + '<span>已收到你的留言，团队回复后会显示在这里。</span></p>'
+    }
+    return '<article class="message-item">' +
+      '<div class="message-item-head">' +
+        '<span class="message-state ' + (replied ? 'is-replied' : 'is-open') + '"><i></i>' + (replied ? '已回复' : '待回复') + '</span>' +
+        '<time datetime="' + escapeHtml((item && item.createdAt) || '') + '">' + escapeHtml(created) + '</time>' +
+      '</div>' +
+      '<p class="message-item-content">' + escapeHtml((item && item.content) || '') + '</p>' +
+      replyHtml +
+    '</article>'
+  }
+
+  function renderMessages() {
+    if (!messageListEl) return
+    var items = Array.isArray(state.messages) ? state.messages : []
+    if (!state.messagesLoaded && !state.messagesError) {
+      if (messageSummaryEl) messageSummaryEl.textContent = '正在读取…'
+      messageListEl.innerHTML = '<div class="message-empty">正在读取你的留言…</div>'
+      return
+    }
+    if (state.messagesError && items.length === 0) {
+      if (messageSummaryEl) messageSummaryEl.textContent = '暂时无法读取'
+      messageListEl.innerHTML =
+        '<div class="message-empty">' +
+          '<div class="message-empty-icon">' + ICON_MESSAGE_EMPTY + '</div>' +
+          '<b>留言暂时无法读取</b>' +
+          '<p>网络或服务暂时开小差了，请稍后重试。</p>' +
+          '<button type="button" class="btn btn-secondary" data-action="retry-messages">重新加载留言</button>' +
+        '</div>'
+      return
+    }
+    var repliedCount = items.filter(function (item) { return !!(item && item.reply && item.reply.content) }).length
+    if (messageSummaryEl) {
+      messageSummaryEl.textContent = items.length
+        ? (state.messagesError ? '刷新失败 · ' : '') + '共 ' + formatCount(items.length) + ' 条 · 已回复 ' + formatCount(repliedCount) + ' 条'
+        : '还没有留言'
+    }
+    if (items.length === 0) {
+      messageListEl.innerHTML =
+        '<div class="message-empty">' +
+          '<div class="message-empty-icon">' + ICON_MESSAGE_EMPTY + '</div>' +
+          '<b>还没有留下足迹</b>' +
+          '<p>写下你的第一条留言吧。提交后，你可以在这里看到团队给你的回复。</p>' +
+        '</div>'
+      return
+    }
+    messageListEl.innerHTML = items.map(messageItemHtml).join('')
+  }
+
+  function resetMessagesState() {
+    state.messages = []
+    state.publicMessages = []
+    state.messagesLoaded = false
+    state.messagesLoading = false
+    state.messagesError = false
+    messageSubmitting = false
+    if (messageContentEl) messageContentEl.value = ''
+    updateMessageCounter()
+    showMessageNotice('', '')
+    if (messageSubmitEl) {
+      messageSubmitEl.disabled = false
+      messageSubmitEl.innerHTML = messageSubmitHtml
+    }
+    renderMessages()
+    renderPublicMessages()
+  }
+
+  function loadMessages() {
+    if (!currentUser || state.messagesLoading) return
+    state.messagesLoading = true
+    if (!state.messagesLoaded) renderMessages()
+    fetchJson(SITE + '/api/messages')
+      .then(function (data) {
+        state.messagesLoading = false
+        state.messages = data && Array.isArray(data.messages) ? data.messages : []
+        state.publicMessages = data && Array.isArray(data.publicMessages) ? data.publicMessages : []
+        state.messagesLoaded = true
+        state.messagesError = false
+        renderMessages()
+        renderPublicMessages()
+      })
+      .catch(function () {
+        state.messagesLoading = false
+        state.messagesLoaded = true
+        state.messagesError = true
+        renderMessages()
+        renderPublicMessages()
+      })
+  }
+
+  function showMessageNotice(kind, text) {
+    if (!messageErrorEl || !messageSuccessEl) return
+    messageErrorEl.classList.add('hidden')
+    messageSuccessEl.classList.add('hidden')
+    if (!text) return
+    var el = kind === 'success' ? messageSuccessEl : messageErrorEl
+    el.textContent = text
+    el.classList.remove('hidden')
+  }
+
+  function updateMessageCounter() {
+    if (!messageCounterEl || !messageContentEl) return
+    messageCounterEl.textContent = Array.from(messageContentEl.value || '').length + ' / 1000'
+  }
+
+  // ------------------------------------------------------------------------
   // Data loading
   // ------------------------------------------------------------------------
 
@@ -882,6 +1072,7 @@
     loadLatest()
     loadReleases()
     loadDownloadStats()
+    loadMessages()
   }
 
   function resetSiteData() {
@@ -911,6 +1102,7 @@
     renderProducts()
     renderManual()
     renderHistory()
+    resetMessagesState()
     var shaLink = document.getElementById('shaLink')
     if (shaLink) shaLink.classList.add('hidden')
   }
@@ -1190,6 +1382,71 @@
       renderProducts()
     })
   }
+  if (messageContentEl) {
+    messageContentEl.addEventListener('input', function () {
+      updateMessageCounter()
+      if (messageErrorEl) messageErrorEl.classList.add('hidden')
+      if (messageSuccessEl) messageSuccessEl.classList.add('hidden')
+    })
+  }
+  if (messageFormEl) {
+    messageFormEl.addEventListener('submit', function (event) {
+      event.preventDefault()
+      if (messageSubmitting || !currentUser) return
+      var content = messageContentEl ? messageContentEl.value.trim() : ''
+      if (!content) {
+        showMessageNotice('error', '请先写下留言内容。')
+        if (messageContentEl) messageContentEl.focus()
+        return
+      }
+      if (Array.from(content).length > 1000) {
+        showMessageNotice('error', '留言内容不能超过 1000 个字符。')
+        return
+      }
+      messageSubmitting = true
+      if (messageSubmitEl) {
+        messageSubmitEl.disabled = true
+        messageSubmitEl.textContent = '正在提交…'
+      }
+      showMessageNotice('', '')
+      fetch(SITE + '/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ content: content })
+      })
+        .then(function (res) {
+          return res.json().catch(function () { return null }).then(function (data) {
+            if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || '提交失败，请稍后重试')
+            return data
+          })
+        })
+        .then(function (data) {
+          messageSubmitting = false
+          if (messageSubmitEl) {
+            messageSubmitEl.disabled = false
+            messageSubmitEl.innerHTML = messageSubmitHtml
+          }
+          if (messageContentEl) messageContentEl.value = ''
+          updateMessageCounter()
+          if (data && data.message) {
+            state.messages = [data.message].concat(Array.isArray(state.messages) ? state.messages : [])
+          }
+          state.messagesLoaded = true
+          state.messagesError = false
+          showMessageNotice('success', '留言已提交，团队回复后会显示在这里。')
+          renderMessages()
+        })
+        .catch(function (err) {
+          messageSubmitting = false
+          if (messageSubmitEl) {
+            messageSubmitEl.disabled = false
+            messageSubmitEl.innerHTML = messageSubmitHtml
+          }
+          showMessageNotice('error', err && err.message ? err.message : '提交失败，请稍后重试')
+        })
+    })
+  }
   document.addEventListener('click', function (event) {
     var target = event.target && event.target.closest ? event.target.closest('[data-action]') : null
     if (!target) return
@@ -1219,6 +1476,13 @@
     }
     if (action === 'retry-catalog') {
       loadCatalog()
+      return
+    }
+    if (action === 'retry-messages') {
+      state.messagesError = false
+      state.messagesLoaded = false
+      renderMessages()
+      loadMessages()
     }
   })
 
@@ -1228,10 +1492,17 @@
   renderProducts()
   renderHistory()
   renderManual()
+  renderMessages()
+  renderPublicMessages()
+  updateCommunityQrState()
   renderAccount()
   loadAuth()
 
   window.setInterval(function () {
-    if (!document.hidden && currentUser) loadDownloadStats()
+    if (!document.hidden && currentUser) {
+      loadDownloadStats()
+      loadMessages()
+      updateCommunityQrState()
+    }
   }, 60000)
 })()
