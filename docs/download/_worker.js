@@ -270,7 +270,10 @@ const DOWNLOAD_COUNT_SQL =
   'INSERT INTO download_counts (tag, name, downloads, updated_at) VALUES (?, ?, 1, ?) ' +
   'ON CONFLICT(tag, name) DO UPDATE SET downloads = downloads + 1, updated_at = excluded.updated_at'
 const DOWNLOAD_EVENT_SQL =
-  'INSERT INTO download_events (tag, name, downloaded_at, country, region, city) VALUES (?, ?, ?, ?, ?, ?)'
+  'INSERT INTO download_events (tag, name, downloaded_at, country, region, city, user_id, user_email, user_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+const SESSION_COOKIE = 'dawnstack_session'
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000
+const PASSWORD_ITERATIONS = 100000
 
 function cleanCfText(value, maxLength) {
   return String(value == null ? '' : value)
@@ -300,15 +303,20 @@ function requestLocation(request) {
   return { country, region, city }
 }
 
-async function recordDownload(env, tag, name, request) {
+async function recordDownload(env, tag, name, request, user) {
   const db = env && env.DOWNLOAD_STATS
   if (!db || typeof db.prepare !== 'function' || !isCountableInstaller(name)) return false
   const at = new Date().toISOString()
   const location = requestLocation(request)
+  const userId = user && user.id ? String(user.id) : ''
+  const userEmail = user && user.email ? String(user.email) : ''
+  const userName = user && user.nickname ? String(user.nickname) : ''
   try {
     const countOnly = () => db.prepare(DOWNLOAD_COUNT_SQL).bind(tag, name, at).run()
     const eventStmt = () =>
-      db.prepare(DOWNLOAD_EVENT_SQL).bind(tag, name, at, location.country, location.region, location.city)
+      db
+        .prepare(DOWNLOAD_EVENT_SQL)
+        .bind(tag, name, at, location.country, location.region, location.city, userId, userEmail, userName)
     if (typeof db.batch === 'function') {
       // 次数与明细在同一批事务中写入。若明细表尚未迁移，则至少保留累计次数，不影响后续下载。
       try {
@@ -444,10 +452,301 @@ async function downloadStats(env) {
   return { available: true, total, updatedAt, assets, releases, ...details }
 }
 
+/* ---------------------------------------------------------------------------
+ * 下载站账号：注册、登录、会话与下载门禁。
+ * 密码使用 PBKDF2-SHA256（随机盐）派生；会话只保存随机令牌的 SHA-256 摘要。
+ * Cookie 为 HttpOnly + Secure + SameSite=Lax。不保存明文密码、IP 或设备指纹。
+ * ------------------------------------------------------------------------- */
+
+function apiJson(data, status = 200, extraHeaders = {}) {
+  const headers = new Headers(extraHeaders)
+  headers.set('Content-Type', 'application/json; charset=utf-8')
+  headers.set('Cache-Control', 'no-store')
+  headers.set('X-Content-Type-Options', 'nosniff')
+  return new Response(JSON.stringify(data), { status, headers })
+}
+
+function bytesToBase64Url(bytes) {
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+}
+
+function randomBytes(length) {
+  const bytes = new Uint8Array(length)
+  crypto.getRandomValues(bytes)
+  return bytes
+}
+
+function randomHex(length) {
+  return Array.from(randomBytes(length), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+function timingSafeEqual(a, b) {
+  const left = String(a || '')
+  const right = String(b || '')
+  if (left.length !== right.length) return false
+  let diff = 0
+  for (let i = 0; i < left.length; i += 1) diff |= left.charCodeAt(i) ^ right.charCodeAt(i)
+  return diff === 0
+}
+
+async function sha256Hex(value) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value)))
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function derivePassword(password, saltText, iterations) {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits'])
+  const saltBinary = atob(saltText.replace(/-/g, '+').replace(/_/g, '/'))
+  const salt = new Uint8Array(saltBinary.length)
+  for (let i = 0; i < saltBinary.length; i += 1) salt[i] = saltBinary.charCodeAt(i)
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: Math.max(10000, Number(iterations) || PASSWORD_ITERATIONS) },
+    material,
+    256
+  )
+  return bytesToBase64Url(new Uint8Array(bits))
+}
+
+function cookieValue(header, name) {
+  for (const part of String(header || '').split(';')) {
+    const index = part.indexOf('=')
+    if (index < 0) continue
+    if (part.slice(0, index).trim() === name) return part.slice(index + 1).trim()
+  }
+  return ''
+}
+
+function sessionCookie(token, maxAgeSeconds) {
+  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSeconds}`
+}
+
+function publicAuthUser(row) {
+  return {
+    id: String(row.id || ''),
+    email: String(row.email || ''),
+    nickname: String(row.nickname || ''),
+    createdAt: String(row.created_at || row.createdAt || ''),
+    lastLoginAt: String(row.last_login_at || row.lastLoginAt || '')
+  }
+}
+
+async function readJsonBody(request) {
+  try {
+    const value = await request.json()
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+async function getSessionUser(request, env) {
+  const db = env && env.DOWNLOAD_STATS
+  if (!db || typeof db.prepare !== 'function') return null
+  const raw = cookieValue(request.headers.get('cookie'), SESSION_COOKIE)
+  if (!raw || raw.length > 200) return null
+  const tokenHash = await sha256Hex(raw)
+  try {
+    const result = await db
+      .prepare(
+        'SELECT u.id AS id, u.email AS email, u.nickname AS nickname, u.created_at AS created_at, ' +
+          'u.last_login_at AS last_login_at, s.expires_at AS expires_at ' +
+          'FROM download_sessions s JOIN download_users u ON u.id = s.user_id WHERE s.token_hash = ? LIMIT 1'
+      )
+      .bind(tokenHash)
+      .all()
+    const rows = Array.isArray(result && result.results) ? result.results : []
+    const row = rows[0]
+    if (!row) return null
+    if (Number(row.expires_at) <= Date.now()) {
+      try {
+        await db.prepare('DELETE FROM download_sessions WHERE token_hash = ?').bind(tokenHash).run()
+      } catch {}
+      return null
+    }
+    return publicAuthUser(row)
+  } catch (e) {
+    console.warn('[download-auth] session lookup failed:', e instanceof Error ? e.message : String(e))
+    return null
+  }
+}
+
+async function createSession(env, userId) {
+  const db = env.DOWNLOAD_STATS
+  const token = bytesToBase64Url(randomBytes(32))
+  const tokenHash = await sha256Hex(token)
+  const now = Date.now()
+  await db
+    .prepare('INSERT INTO download_sessions (token_hash, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(tokenHash, userId, now, now + SESSION_TTL_MS, now)
+    .run()
+  return { token, header: sessionCookie(token, Math.floor(SESSION_TTL_MS / 1000)) }
+}
+
+function validateRegistration(body) {
+  const email = String((body && body.email) || '').trim().toLowerCase()
+  const nickname = String((body && body.nickname) || '').trim()
+  const password = String((body && body.password) || '')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { error: '请输入有效的邮箱地址' }
+  if (nickname.length < 1 || nickname.length > 32 || /[\r\n\t]/.test(nickname)) return { error: '昵称长度需为 1–32 个字符，且不能包含控制字符' }
+  if (password.length < 8 || password.length > 128) return { error: '密码长度需为 8–128 位' }
+  return { email, nickname, password }
+}
+
+async function handleAuth(request, env, url) {
+  const db = env && env.DOWNLOAD_STATS
+  if (!db || typeof db.prepare !== 'function') return apiJson({ ok: false, error: '注册登录服务暂时不可用，请稍后重试' }, 503)
+  const path = url.pathname
+  try {
+    if (path === '/api/auth/me') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      const user = await getSessionUser(request, env)
+      return apiJson({ ok: true, authenticated: !!user, user: user || null })
+    }
+    if (path === '/api/auth/logout') {
+      if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      const raw = cookieValue(request.headers.get('cookie'), SESSION_COOKIE)
+      if (raw) {
+        try {
+          await db.prepare('DELETE FROM download_sessions WHERE token_hash = ?').bind(await sha256Hex(raw)).run()
+        } catch {}
+      }
+      return apiJson({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', 0) })
+    }
+    if (path === '/api/auth/register') {
+      if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      const body = await readJsonBody(request)
+      const valid = validateRegistration(body)
+      if (valid.error) return apiJson({ ok: false, error: valid.error }, 400)
+      const existing = await db.prepare('SELECT id FROM download_users WHERE email = ? LIMIT 1').bind(valid.email).all()
+      if (Array.isArray(existing && existing.results) && existing.results.length > 0) {
+        return apiJson({ ok: false, error: '该邮箱已注册，请直接登录' }, 409)
+      }
+      const salt = bytesToBase64Url(randomBytes(16))
+      const passwordHash = await derivePassword(valid.password, salt, PASSWORD_ITERATIONS)
+      const now = new Date().toISOString()
+      const id = 'du_' + randomHex(12)
+      try {
+        await db
+          .prepare(
+            'INSERT INTO download_users (id, email, nickname, password_hash, password_salt, password_iterations, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+          )
+          .bind(id, valid.email, valid.nickname, passwordHash, salt, PASSWORD_ITERATIONS, now, now)
+          .run()
+      } catch (e) {
+        if (/unique|constraint/i.test(e instanceof Error ? e.message : String(e))) return apiJson({ ok: false, error: '该邮箱已注册，请直接登录' }, 409)
+        throw e
+      }
+      const session = await createSession(env, id)
+      return apiJson({ ok: true, user: { id, email: valid.email, nickname: valid.nickname, createdAt: now, lastLoginAt: now } }, 201, {
+        'Set-Cookie': session.header
+      })
+    }
+    if (path === '/api/auth/login') {
+      if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      const body = await readJsonBody(request)
+      const email = String((body && body.email) || '').trim().toLowerCase()
+      const password = String((body && body.password) || '')
+      if (!email || !password) return apiJson({ ok: false, error: '请输入邮箱和密码' }, 400)
+      const result = await db
+        .prepare(
+          'SELECT id, email, nickname, password_hash, password_salt, password_iterations, created_at, last_login_at FROM download_users WHERE email = ? LIMIT 1'
+        )
+        .bind(email)
+        .all()
+      const rows = Array.isArray(result && result.results) ? result.results : []
+      const row = rows[0]
+      const expected = row ? String(row.password_hash || '') : 'invalid-hash-placeholder'
+      const actual = await derivePassword(password, row ? String(row.password_salt || '') : 'invalid-salt', row ? Number(row.password_iterations) : PASSWORD_ITERATIONS)
+      if (!row || !timingSafeEqual(actual, expected)) return apiJson({ ok: false, error: '邮箱或密码不正确' }, 401)
+      const now = new Date().toISOString()
+      await db.prepare('UPDATE download_users SET last_login_at = ? WHERE id = ?').bind(now, row.id).run()
+      const session = await createSession(env, String(row.id))
+      return apiJson({ ok: true, user: { ...publicAuthUser(row), lastLoginAt: now } }, 200, { 'Set-Cookie': session.header })
+    }
+    return apiJson({ ok: false, error: 'Not Found' }, 404)
+  } catch (e) {
+    console.warn('[download-auth] request failed:', e instanceof Error ? e.message : String(e))
+    return apiJson({ ok: false, error: '账号服务暂时不可用，请稍后重试' }, 500)
+  }
+}
+
+function adminAuthorized(request, env) {
+  const expected = typeof env.DOWNLOAD_ADMIN_TOKEN === 'string' ? env.DOWNLOAD_ADMIN_TOKEN.trim() : ''
+  if (!expected) return false
+  const header = request.headers.get('authorization') || ''
+  const supplied = header.replace(/^Bearer\s+/i, '').trim()
+  return timingSafeEqual(supplied, expected)
+}
+
+/** Release Console 专用管理接口：必须携带 Authorization: Bearer <DOWNLOAD_ADMIN_TOKEN>。 */
+async function handleAdmin(request, env, url) {
+  const db = env && env.DOWNLOAD_STATS
+  if (!adminAuthorized(request, env)) return apiJson({ ok: false, error: '未授权：管理凭据无效或未配置' }, 401, { 'WWW-Authenticate': 'Bearer' })
+  if (request.method !== 'GET' && request.method !== 'HEAD') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+  if (!db || typeof db.prepare !== 'function') return apiJson({ ok: false, error: '统计服务暂时不可用' }, 503)
+  try {
+    if (url.pathname === '/api/admin/downloads') {
+      const listed = await db
+        .prepare(
+          'SELECT id, tag, name, downloaded_at, country, region, city, user_id, user_email, user_name FROM download_events ORDER BY downloaded_at DESC, id DESC LIMIT 200'
+        )
+        .all()
+      const rows = Array.isArray(listed && listed.results) ? listed.results : []
+      const downloads = rows.map((row) => ({
+        id: Number(row.id) || 0,
+        at: String(row.downloaded_at || ''),
+        tag: String(row.tag || ''),
+        name: String(row.name || ''),
+        country: cleanCfText(row.country, 2).toUpperCase(),
+        region: cleanCfText(row.region, 80),
+        city: cleanCfText(row.city, 80),
+        userId: String(row.user_id || ''),
+        userEmail: String(row.user_email || ''),
+        userName: String(row.user_name || '')
+      }))
+      const counted = await db.prepare('SELECT COUNT(*) AS total FROM download_events').all()
+      const countRows = Array.isArray(counted && counted.results) ? counted.results : []
+      return apiJson({ ok: true, downloads, total: Math.max(0, Number(countRows[0] && countRows[0].total) || 0), generatedAt: new Date().toISOString() })
+    }
+    if (url.pathname === '/api/admin/users') {
+      const listed = await db
+        .prepare(
+          'SELECT u.id, u.email, u.nickname, u.created_at, u.last_login_at, ' +
+            '(SELECT COUNT(*) FROM download_events e WHERE e.user_id = u.id) AS downloads, ' +
+            '(SELECT MAX(e.downloaded_at) FROM download_events e WHERE e.user_id = u.id) AS last_download_at ' +
+            'FROM download_users u ORDER BY u.created_at DESC LIMIT 200'
+        )
+        .all()
+      const rows = Array.isArray(listed && listed.results) ? listed.results : []
+      const users = rows.map((row) => ({
+        id: String(row.id || ''),
+        email: String(row.email || ''),
+        nickname: String(row.nickname || ''),
+        createdAt: String(row.created_at || ''),
+        lastLoginAt: String(row.last_login_at || ''),
+        downloads: Math.max(0, Number(row.downloads) || 0),
+        lastDownloadAt: String(row.last_download_at || '')
+      }))
+      const counted = await db.prepare('SELECT COUNT(*) AS total FROM download_users').all()
+      const countRows = Array.isArray(counted && counted.results) ? counted.results : []
+      return apiJson({ ok: true, users, total: Math.max(0, Number(countRows[0] && countRows[0].total) || 0), generatedAt: new Date().toISOString() })
+    }
+    return apiJson({ ok: false, error: 'Not Found' }, 404)
+  } catch (e) {
+    console.warn('[download-admin] query failed:', e instanceof Error ? e.message : String(e))
+    return apiJson({ ok: false, error: '管理数据暂时不可用，请稍后重试' }, 500)
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const token = typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN : ''
+
+    if (url.pathname.startsWith('/api/auth/')) return handleAuth(request, env, url)
+    if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url)
 
     if (url.pathname === '/api/latest') {
       if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse('Method Not Allowed', 405)
@@ -490,13 +789,29 @@ export default {
       }
     }
 
-    if (!url.pathname.startsWith('/dl/')) {
+    const isProtectedDownload = url.pathname.startsWith('/dl/') || /^\/manual\/.*\.pdf$/i.test(url.pathname)
+    if (!isProtectedDownload) {
       return env.ASSETS.fetch(request)
     }
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return errorResponse('Method Not Allowed', 405)
     }
+
+    // 官方下载站强制先注册并登录：未登录访问下载文件或 PDF 时跳回首页弹出登录 / 注册。
+    let downloadUser = null
+    if (String(env.DOWNLOAD_REQUIRE_LOGIN ?? '1') !== '0') {
+      downloadUser = await getSessionUser(request, env)
+      if (!downloadUser) {
+        const next = url.pathname + url.search
+        return new Response(null, {
+          status: 302,
+          headers: { Location: `/?login=1&next=${encodeURIComponent(next)}`, 'Cache-Control': 'no-store' }
+        })
+      }
+    }
+
+    if (!url.pathname.startsWith('/dl/')) return env.ASSETS.fetch(request)
 
     const segments = url.pathname.slice('/dl/'.length).split('/')
     let tag = 'latest'
@@ -537,7 +852,7 @@ export default {
         !request.headers.get('Range') &&
         isCountableInstaller(assetName)
       if (countable) {
-        const pending = recordDownload(env, assetTag, assetName, request)
+        const pending = recordDownload(env, assetTag, assetName, request, downloadUser)
         if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(pending)
         else await pending
       }
