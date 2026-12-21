@@ -62,6 +62,10 @@
       .card.detected .os-icon { background: var(--indigo); color: #fff; border-color: transparent; }
       .detected-badge { display: none; align-items: center; height: 22px; padding: 0 8px; border-radius: 7px; background: var(--indigo); color: #fff; font-size: 10px; font-weight: 650; white-space: nowrap; }
       .card.detected .detected-badge { display: inline-flex; }
+      .product-count { display: inline-flex; align-items: baseline; gap: 4px; align-self: flex-start; min-height: 22px; padding: 3px 8px; border-radius: 7px; background: var(--green-soft); color: #167a5b; font-size: 10px; font-weight: 600; white-space: nowrap; }
+      .product-count b { font: 700 12px/1.4 var(--mono); letter-spacing: -.15px; }
+      .product-count.unavailable { background: var(--paper); color: var(--muted); font-weight: 500; }
+      .product-count.unavailable b { font-weight: 500; }
       .card-desc { min-height: 40px; font-size: 11px; line-height: 1.65; color: var(--muted); }
       .card-meta { font-family: var(--mono); font-size: 9.5px; line-height: 1.6; color: var(--muted); word-break: break-all; min-height: 30px; }
       .download-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 10px; background: var(--ink); color: #fff; text-decoration: none; font-size: 12px; font-weight: 650; transition: .15s; }
@@ -91,6 +95,8 @@
       .cg-card p { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.7; }
       .cg-card p code { padding: 1px 4px; border-radius: 4px; background: rgba(74,87,214,.07); color: #3f4d96; font-family: var(--mono); font-size: 9.5px; }
       .cg-download { flex: none; white-space: nowrap; }
+      .cg-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 8px; }
+      .cg-side .product-count { align-self: flex-end; }
       .manual-btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #c9d0fb; background: #fff; color: var(--indigo); font-size: 11.5px; font-weight: 650; text-decoration: none; white-space: nowrap; }
       .manual-btn.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
       .manual-btn:hover { filter: brightness(.97); }
@@ -197,6 +203,8 @@
         .manual-card { flex-direction: column; align-items: flex-start; }
         .cg-card { align-items: flex-start; flex-direction: column; }
         .cg-card h2 span { display: block; margin: 3px 0 0; }
+        .cg-side { align-items: flex-start; }
+        .cg-side .product-count { align-self: flex-start; }
         .top nav { flex-wrap: wrap; justify-content: flex-end; }
         .activity { padding: 18px 16px; }
         .activity-head { flex-direction: column; gap: 8px; }
@@ -259,6 +267,7 @@
               </div>
               <span class="detected-badge">已识别你的系统</span>
             </div>
+            <span class="product-count" data-product-count="windows">累计下载 <b>—</b> 次</span>
             <div class="card-desc">Windows 10 / 11 · 64 位安装包（.zip 压缩包，下载后解压并运行安装程序），支持自定义安装目录与安装时设置登录账号。</div>
             <div class="card-meta" data-meta="windows">正在获取安装包信息…</div>
             <div class="card-foot">
@@ -277,6 +286,7 @@
               </div>
               <span class="detected-badge">已识别你的系统</span>
             </div>
+            <span class="product-count" data-product-count="macos">累计下载 <b>—</b> 次</span>
             <div class="card-desc">Apple Silicon（aarch64）· DMG 安装包，正式发布同步提供。</div>
             <div class="card-meta" data-meta="macos">正在获取安装包信息…</div>
             <div class="card-foot">
@@ -295,6 +305,7 @@
               </div>
               <span class="detected-badge">已识别你的系统</span>
             </div>
+            <span class="product-count" data-product-count="linux">累计下载 <b>—</b> 次</span>
             <div class="card-desc">x86_64（amd64）· AppImage 安装包，当前测试阶段暂未发布。</div>
             <div class="card-meta" data-meta="linux">正在获取安装包信息…</div>
             <div class="card-foot">
@@ -315,7 +326,10 @@
               <p>版本 V2.1.0 · 压缩包约 82.4 MB。解压后双击 <code>service-start.bat</code>，浏览器访问 <code>http://127.0.0.1:8887</code>；首次使用请按页面提示完成激活。</p>
             </div>
           </div>
-          <a class="download-btn primary cg-download" id="codeguardDownload" href="https://xustack-download.pages.dev/dl/v1.3.11/cpcm-windows-x64.zip" target="_blank" rel="noopener">下载 CodeGuard Windows 安装包</a>
+          <div class="cg-side">
+            <span class="product-count" data-product-count="codeguard">累计下载 <b>—</b> 次</span>
+            <a class="download-btn primary cg-download" id="codeguardDownload" href="https://xustack-download.pages.dev/dl/v1.3.11/cpcm-windows-x64.zip" target="_blank" rel="noopener">下载 CodeGuard Windows 安装包</a>
+          </div>
         </div>
 
         <div class="links">
@@ -499,10 +513,12 @@
           downloadStats = data && typeof data === 'object' ? data : { available: false }
           if (downloadStats.available) {
             ;(downloadStats.assets || []).forEach(function (item) {
-              statsByAsset[item.tag + '\n' + item.name] = Number(item.downloads) || 0
-            })
-            ;(downloadStats.releases || []).forEach(function (item) {
-              statsByRelease[item.tag] = Number(item.downloads) || 0
+              var downloads = Math.max(0, Number(item.downloads) || 0)
+              statsByAsset[item.tag + '\n' + item.name] = downloads
+              // 历史版本列表只属于 Dawnstack；CodeGuard 安装包单独计入对应产品卡片，不混入 Dawnstack 版本次数。
+              if (!/^cpcm-windows-x64\.zip$/i.test(String(item.name || ''))) {
+                statsByRelease[item.tag] = (statsByRelease[item.tag] || 0) + downloads
+              }
             })
           }
           var chip = document.getElementById('downloadTotal')
@@ -514,6 +530,7 @@
             chip.classList.add('unavailable')
             chip.textContent = '下载统计暂不可用'
           }
+          updateProductCounts()
           renderActivity(downloadStats)
         }
 
@@ -598,6 +615,37 @@
           windows: [/^Dawnstack-.*-windows-x64\.(zip|exe|msi)$/i, /^Dawnstack-.*-windows-.*\.(zip|exe|msi)$/i],
           macos: [/^Dawnstack-.*-macos-aarch64\.dmg$/i, /^Dawnstack-.*-macos-.*\.dmg$/i, /^Dawnstack-.*-macos-aarch64\.zip$/i],
           linux: [/^Dawnstack-.*-linux-amd64\.AppImage$/i, /^Dawnstack-.*-linux-.*\.AppImage$/i]
+        }
+
+        // 每个产品 / 平台安装包的累计下载次数：按安装包文件名汇总所有已发布版本。
+        function productDownloadTotal(key) {
+          if (!downloadStats || !downloadStats.available) return null
+          var total = 0
+          ;(downloadStats.assets || []).forEach(function (item) {
+            var name = String((item && item.name) || '')
+            var matched = false
+            if (key === 'codeguard') matched = /^cpcm-windows-x64\.zip$/i.test(name)
+            else if (assetPatterns[key]) matched = assetPatterns[key].some(function (re) { return re.test(name) })
+            if (matched) total += Math.max(0, Number(item && item.downloads) || 0)
+          })
+          return total
+        }
+
+        function updateProductCounts() {
+          Array.prototype.forEach.call(document.querySelectorAll('[data-product-count]'), function (el) {
+            var total = productDownloadTotal(el.getAttribute('data-product-count'))
+            var value = el.querySelector('b')
+            if (!value) return
+            if (total === null) {
+              el.classList.add('unavailable')
+              el.title = '下载统计暂不可用'
+              value.textContent = '—'
+            } else {
+              el.classList.remove('unavailable')
+              el.title = '该产品通过官方下载站的累计完整下载次数'
+              value.textContent = formatCount(total)
+            }
+          })
         }
 
         function applyAsset(os, asset) {
@@ -746,6 +794,8 @@
               release = null
               assets = []
               releasesData = []
+              downloadStats = null
+              siteDataLoaded = false
               pageContentEl.classList.add('hidden')
               renderAccount()
               openAuth('login', '已退出登录。请重新登录后查看下载信息和下载。')
@@ -879,6 +929,7 @@
         }
 
         function loadSiteData() {
+        loadDownloadStats()
         fetch(API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
           .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status)
