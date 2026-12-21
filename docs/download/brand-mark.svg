@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Dawnstack 产品中心">
+  <rect width="48" height="48" rx="14" fill="#13221E"/>
+  <circle cx="32.5" cy="15" r="5" fill="#F5704B"/>
+  <path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/>
+  <path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
