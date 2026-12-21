@@ -14,10 +14,69 @@ function isAllowedHost(hostname) {
   return ALLOWED_HOSTS.includes(host) || host.endsWith('.github.com') || host.endsWith('.githubusercontent.com')
 }
 
-function canProxyFile(name) {
+const CATALOG_INSTALLER_EXT_RE = /\.(?:exe|msi|zip|dmg|AppImage|deb|rpm|7z)$/i
+let catalogAssetsCache = null
+
+/**
+ * 产品目录中为新产品登记的固定安装包可直接进入下载白名单。
+ * 这里只接受安全文件名与安装包扩展名；目录本身由站点静态资源部署，不接受请求参数。
+ */
+function safeCatalogAssetName(value) {
+  const name = String(value || '')
+  if (!name || name.length > 181 || /[/\\]/.test(name) || name.includes('..')) return ''
+  if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,180}$/.test(name) || !CATALOG_INSTALLER_EXT_RE.test(name)) return ''
+  return name.toLowerCase()
+}
+
+function collectCatalogAssets(catalog) {
+  const names = new Set()
+  const products = catalog && Array.isArray(catalog.products) ? catalog.products : []
+  for (const product of products) {
+    const channels = product && Array.isArray(product.channels) ? product.channels : []
+    for (const channel of channels) {
+      const name = safeCatalogAssetName(channel && channel.asset && channel.asset.name)
+      if (name) names.add(name)
+    }
+  }
+  return names
+}
+
+async function catalogAssets(env, origin) {
+  const now = Date.now()
+  if (catalogAssetsCache && catalogAssetsCache.origin === origin && catalogAssetsCache.expiresAt > now) {
+    return catalogAssetsCache.names
+  }
+  let names = new Set()
+  try {
+    if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {
+      const url = new URL('/catalog.json', origin).toString()
+      const res = await env.ASSETS.fetch(new Request(url, { headers: { Accept: 'application/json' } }))
+      if (res && res.ok) {
+        names = collectCatalogAssets(await res.json())
+        catalogAssetsCache = { origin, expiresAt: now + 5 * 60 * 1000, names }
+        return names
+      }
+    }
+  } catch {
+    // 静态目录暂时不可读时，保持既有内置白名单可用，不影响已有产品下载。
+  }
+  // 不缓存读取失败的结果，下一次请求仍可重新读取刚部署的目录。
+  return names
+}
+
+function isCatalogAsset(name, extraAssets) {
+  return !!extraAssets && extraAssets.has(String(name || '').toLowerCase())
+}
+
+function canProxyFile(name, extraAssets) {
   if (!name || name.includes('/') || name.includes('\\') || name.includes('..')) return false
   if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,180}$/.test(name)) return false
-  return INSTALLER_RE.test(name) || CODEGUARD_ASSET_RE.test(name) || PUBLISHED_EXTRAS.has(name.toLowerCase())
+  return (
+    INSTALLER_RE.test(name) ||
+    CODEGUARD_ASSET_RE.test(name) ||
+    PUBLISHED_EXTRAS.has(name.toLowerCase()) ||
+    isCatalogAsset(name, extraAssets)
+  )
 }
 
 function installersFor(release) {
@@ -264,8 +323,12 @@ function errorResponse(message, status = 502) {
 
 // 下载统计只保存「版本 + 安装包文件名」的累计次数，以及每次完整下载的服务器时间与
 // Cloudflare 边缘提供的粗略地区（国家 / 地区 / 城市）。不保存 IP、Cookie、UA 或设备标识。
-function isCountableInstaller(name) {
-  return INSTALLER_RE.test(String(name || '')) || CODEGUARD_ASSET_RE.test(String(name || ''))
+function isCountableInstaller(name, extraAssets) {
+  return (
+    INSTALLER_RE.test(String(name || '')) ||
+    CODEGUARD_ASSET_RE.test(String(name || '')) ||
+    isCatalogAsset(name, extraAssets)
+  )
 }
 
 const DOWNLOAD_COUNT_SQL =
@@ -305,9 +368,9 @@ function requestLocation(request) {
   return { country, region, city }
 }
 
-async function recordDownload(env, tag, name, request, user) {
+async function recordDownload(env, tag, name, request, user, extraAssets) {
   const db = env && env.DOWNLOAD_STATS
-  if (!db || typeof db.prepare !== 'function' || !isCountableInstaller(name)) return false
+  if (!db || typeof db.prepare !== 'function' || !isCountableInstaller(name, extraAssets)) return false
   const at = new Date().toISOString()
   const location = requestLocation(request)
   const userId = user && user.id ? String(user.id) : ''
@@ -353,11 +416,11 @@ function statsResponse(data) {
 const DOWNLOAD_EVENT_LIMIT = 50
 const DOWNLOAD_LOCATION_LIMIT = 12
 
-function publicDownloadEvent(row) {
+function publicDownloadEvent(row, extraAssets) {
   const tag = String((row && row.tag) || '')
   const name = String((row && row.name) || '')
   const at = String((row && row.downloaded_at) || '').slice(0, 40)
-  if (!tag || !at || !isCountableInstaller(name)) return null
+  if (!tag || !at || !isCountableInstaller(name, extraAssets)) return null
   const country = cleanCfText(row && row.country, 2).toUpperCase()
   return {
     at,
@@ -375,7 +438,7 @@ function publicDownloadEvent(row) {
  * 下载动态：最近 50 次完整下载的时间 / 版本 / 安装包 / 粗略地区，以及来源地区计数。
  * 旧版聚合数据没有逐条时间与地点，明确返回 detailAvailable=false 而不是伪造明细。
  */
-async function readDownloadDetails(db) {
+async function readDownloadDetails(db, extraAssets) {
   try {
     const eventsResult = await db
       .prepare(
@@ -384,7 +447,7 @@ async function readDownloadDetails(db) {
       )
       .all()
     const eventRows = Array.isArray(eventsResult && eventsResult.results) ? eventsResult.results : []
-    const events = eventRows.map(publicDownloadEvent).filter(Boolean)
+    const events = eventRows.map((row) => publicDownloadEvent(row, extraAssets)).filter(Boolean)
     const locationsResult = await db
       .prepare(
         'SELECT country, region, city, COUNT(*) AS downloads FROM download_events ' +
@@ -415,7 +478,7 @@ async function readDownloadDetails(db) {
   }
 }
 
-async function downloadStats(env) {
+async function downloadStats(env, extraAssets) {
   const db = env && env.DOWNLOAD_STATS
   if (!db || typeof db.prepare !== 'function') {
     return {
@@ -443,7 +506,7 @@ async function downloadStats(env) {
     const name = String((row && row.name) || '')
     const downloads = Math.max(0, Number(row && row.downloads) || 0)
     const updated = String((row && row.updated_at) || '')
-    if (!tag || !isCountableInstaller(name) || downloads <= 0) continue
+    if (!tag || !isCountableInstaller(name, extraAssets) || downloads <= 0) continue
     total += downloads
     byRelease.set(tag, (byRelease.get(tag) || 0) + downloads)
     assets.push({ tag, name, downloads, updatedAt: updated })
@@ -452,7 +515,7 @@ async function downloadStats(env) {
   const releases = Array.from(byRelease, ([tag, downloads]) => ({ tag, downloads })).sort((a, b) =>
     b.tag.localeCompare(a.tag, undefined, { numeric: true })
   )
-  const details = await readDownloadDetails(db)
+  const details = await readDownloadDetails(db, extraAssets)
   return { available: true, total, updatedAt, assets, releases, ...details }
 }
 
@@ -822,7 +885,7 @@ export default {
     if (url.pathname === '/api/download-stats') {
       if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse('Method Not Allowed', 405)
       try {
-        return statsResponse(await downloadStats(env))
+        return statsResponse(await downloadStats(env, await catalogAssets(env, url.origin)))
       } catch (e) {
         console.warn('[download-stats] query failed:', e instanceof Error ? e.message : String(e))
         return errorResponse('下载统计暂时不可用，请稍后重试', 502)
@@ -868,7 +931,8 @@ export default {
     } catch {
       return errorResponse('Bad Request', 400)
     }
-    if (!canProxyFile(name)) return errorResponse('Not Found', 404)
+    const extraAssets = await catalogAssets(env, url.origin)
+    if (!canProxyFile(name, extraAssets)) return errorResponse('Not Found', 404)
     if (tag !== 'latest' && !RELEASE_TAG_RE.test(tag)) return errorResponse('Not Found', 404)
 
     const resolved = await resolveAsset(tag, name, token)
@@ -890,9 +954,9 @@ export default {
         request.method === 'GET' &&
         upstream.status === 200 &&
         !request.headers.get('Range') &&
-        isCountableInstaller(assetName)
+        isCountableInstaller(assetName, extraAssets)
       if (countable) {
-        const pending = recordDownload(env, assetTag, assetName, request, downloadUser)
+        const pending = recordDownload(env, assetTag, assetName, request, downloadUser, extraAssets)
         if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(pending)
         else await pending
       }
