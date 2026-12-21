@@ -782,7 +782,8 @@ export default {
     // 下载站的所有版本、安装包、下载统计信息只对已注册并登录的用户开放。
     if (requireLogin && ['/api/latest', '/api/releases', '/api/release-status', '/api/download-stats'].includes(url.pathname)) {
       const viewer = await getSessionUser(request, env)
-      if (!viewer) return apiJson({ ok: false, code: 'AUTH_REQUIRED', error: '请先注册并登录后查看下载信息' }, 401)
+      // Release Console 等可信管理端携带 DOWNLOAD_ADMIN_TOKEN 时也可读取版本与发布状态。
+      if (!viewer && !adminAuthorized(request, env)) return apiJson({ ok: false, code: 'AUTH_REQUIRED', error: '请先注册并登录后查看下载信息' }, 401)
     }
 
     if (url.pathname === '/api/latest') {
