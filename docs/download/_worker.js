@@ -3,7 +3,7 @@ const GITHUB_API = 'https://api.github.com'
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`
 const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`
 const RELEASE_TAG_RE = /^v\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.-]+)?$/
-const INSTALLER_RE = /^(?:Xustack-\d+\.\d+\.\d+(?:-windows-(?:x64|arm64|x86)\.(?:exe|msi|zip)|-macos-(?:aarch64|x64)\.(?:dmg|zip)|-linux-(?:amd64|x64|arm64)\.(?:AppImage|deb|rpm))|Xustack-Setup-\d+\.\d+\.\d+\.(?:exe|msi|zip)|QianShou-Setup-\d+\.\d+\.\d+\.(?:exe|msi))$/i
+const INSTALLER_RE = /^(?:Dawnstack-\d+\.\d+\.\d+(?:-windows-(?:x64|arm64|x86)\.(?:exe|msi|zip)|-macos-(?:aarch64|x64)\.(?:dmg|zip)|-linux-(?:amd64|x64|arm64)\.(?:AppImage|deb|rpm))|Dawnstack-Setup-\d+\.\d+\.\d+\.(?:exe|msi|zip)|QianShou-Setup-\d+\.\d+\.\d+\.(?:exe|msi))$/i
 const PUBLISHED_EXTRAS = new Set(['sha256sums.txt', 'sha256sums-macos.txt'])
 const ALLOWED_HOSTS = ['github.com', 'api.github.com']
 
@@ -59,7 +59,7 @@ function publicRelease(release) {
 async function githubJson(url, token) {
   const headers = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'Xustack-Download-Proxy/1.0',
+    'User-Agent': 'Dawnstack-Download-Proxy/1.0',
     'X-GitHub-Api-Version': '2022-11-28'
   }
   // Cloudflare 出口 IP 共享，未认证的 GitHub API 限额很低；生产环境通过 Pages Secret 提供只读令牌
@@ -88,7 +88,7 @@ async function releaseStatus(tag, token, origin) {
   if (!RELEASE_TAG_RE.test(tag)) return errorResponse('Not Found', 404)
   const headers = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'Xustack-Download-Proxy/1.0',
+    'User-Agent': 'Dawnstack-Download-Proxy/1.0',
     'X-GitHub-Api-Version': '2022-11-28'
   }
   if (token) headers.Authorization = `Bearer ${token}`
@@ -219,7 +219,7 @@ async function fetchWithRange(tag, name, request) {
   if (ifRange) headers.set('If-Range', ifRange)
   headers.set('Accept', '*/*')
   headers.set('Accept-Encoding', 'identity')
-  headers.set('User-Agent', 'Xustack-Download-Proxy/1.0')
+  headers.set('User-Agent', 'Dawnstack-Download-Proxy/1.0')
 
   let target = `https://github.com/${REPO}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(name)}`
   for (let hop = 0; hop < 6; hop += 1) {
