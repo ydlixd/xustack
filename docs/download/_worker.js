@@ -5,6 +5,8 @@ const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`
 const RELEASE_TAG_RE = /^v\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.-]+)?$/
 const INSTALLER_RE = /^(?:Dawnstack-\d+\.\d+\.\d+(?:-windows-(?:x64|arm64|x86)\.(?:exe|msi|zip)|-macos-(?:aarch64|x64)\.(?:dmg|zip)|-linux-(?:amd64|x64|arm64)\.(?:AppImage|deb|rpm))|Dawnstack-Setup-\d+\.\d+\.\d+\.(?:exe|msi|zip)|QianShou-Setup-\d+\.\d+\.\d+\.(?:exe|msi))$/i
 const PUBLISHED_EXTRAS = new Set(['sha256sums.txt', 'sha256sums-macos.txt'])
+// 代码审计平台（码盾 CodeGuard）Windows 离线安装包，随 v1.3.11 发布资产一同托管；不混入 Dawnstack 历史安装包列表。
+const CODEGUARD_ASSET_RE = /^cpcm-windows-x64\.zip$/i
 const ALLOWED_HOSTS = ['github.com', 'api.github.com']
 
 function isAllowedHost(hostname) {
@@ -15,7 +17,7 @@ function isAllowedHost(hostname) {
 function canProxyFile(name) {
   if (!name || name.includes('/') || name.includes('\\') || name.includes('..')) return false
   if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,180}$/.test(name)) return false
-  return INSTALLER_RE.test(name) || PUBLISHED_EXTRAS.has(name.toLowerCase())
+  return INSTALLER_RE.test(name) || CODEGUARD_ASSET_RE.test(name) || PUBLISHED_EXTRAS.has(name.toLowerCase())
 }
 
 function installersFor(release) {
@@ -263,7 +265,7 @@ function errorResponse(message, status = 502) {
 // 下载统计只保存「版本 + 安装包文件名」的累计次数，以及每次完整下载的服务器时间与
 // Cloudflare 边缘提供的粗略地区（国家 / 地区 / 城市）。不保存 IP、Cookie、UA 或设备标识。
 function isCountableInstaller(name) {
-  return INSTALLER_RE.test(String(name || ''))
+  return INSTALLER_RE.test(String(name || '')) || CODEGUARD_ASSET_RE.test(String(name || ''))
 }
 
 const DOWNLOAD_COUNT_SQL =
