@@ -2,22 +2,22 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <title>旭栈 · Xustack 用户操作手册 V1.3.6</title>
+  <title>旭栈 · Dawnstack 用户操作手册 V1.3.6</title>
   <link rel="stylesheet" href="manual.css" />
 </head>
 <body>
 <section class="cover">
   <div class="cover-top">
-    <div class="cover-logo"><img src="xustack-64.png" alt="旭栈 Xustack" /></div>
+    <div class="cover-logo"><img src="dawnstack-64.png" alt="旭栈 Dawnstack" /></div>
     <div>
-      <div class="cover-brand-name">旭栈 · Xustack</div>
+      <div class="cover-brand-name">旭栈 · Dawnstack</div>
       <div class="cover-brand-sub">把多个 Agent，织进一个工作栈</div>
     </div>
   </div>
   <div class="cover-main">
     <div class="cover-kicker">USER MANUAL</div>
     <div class="cover-title">用户操作手册</div>
-    <div class="cover-title-en">XUSTACK DESKTOP CLIENT</div>
+    <div class="cover-title-en">DAWNSTACK DESKTOP CLIENT</div>
     <div class="cover-desc">从下载安装、登录、选择引擎与模型，到会话、工作流、知识库、自动更新与本地发布，一册掌握旭栈桌面客户端的完整使用方法。</div>
     <div class="cover-meta">
       <div class="cover-meta-item"><small>适用客户端</small><b>v1.3.6</b></div>
@@ -26,14 +26,14 @@
       <div class="cover-meta-item"><small>官方下载</small><b>xustack-download.pages.dev</b></div>
     </div>
   </div>
-  <div class="cover-foot"><span>旭栈 · Xustack 产品团队</span><span>QS-UM-001 · V1.3.6</span></div>
+  <div class="cover-foot"><span>旭栈 · Dawnstack 产品团队</span><span>QS-UM-001 · V1.3.6</span></div>
 </section>
 
 <section class="front">
   <h1 class="front-title">文档信息</h1>
-  <p class="front-sub">旭栈 · Xustack 用户操作手册 / QS-UM-001</p>
+  <p class="front-sub">旭栈 · Dawnstack 用户操作手册 / QS-UM-001</p>
   <table class="meta-table">
-    <tr><td>产品名称</td><td>旭栈 · Xustack 桌面客户端</td></tr>
+    <tr><td>产品名称</td><td>旭栈 · Dawnstack 桌面客户端</td></tr>
     <tr><td>适用版本</td><td>客户端 v1.3.6（Windows x64；macOS aarch64 发布能力已就绪）</td></tr>
     <tr><td>文档版本</td><td>V1.3.6</td></tr>
     <tr><td>发布日期</td><td>2026-12-20</td></tr>
@@ -49,7 +49,7 @@
       <tr><td>V1.1</td><td>2026-12-19</td><td>旭栈产品团队</td><td>早期版本：覆盖客户端 v1.0.9 的安装、登录、会话、工作流与云端协作功能。</td></tr>
     </tbody>
   </table>
-  <div class="callout"><b>说明</b>本手册按客户端 v1.3.6 的实际界面与功能编写，品牌统一为「旭栈 · Xustack」。部分历史目录与配置键可能沿用旧名称以保持升级兼容。</div>
+  <div class="callout"><b>说明</b>本手册按客户端 v1.3.6 的实际界面与功能编写，品牌统一为「旭栈 · Dawnstack」。部分历史目录与配置键可能沿用旧名称以保持升级兼容。</div>
 </section>
 
 <section class="front toc-front">
@@ -58,7 +58,7 @@
 </section>
 
 <h1 class="chapter" id="ch1"><span class="ch-no">01</span><span class="chapter-title">第1章　文档说明</span></h1>
-<p class="lead">本手册是旭栈 · Xustack v1.3.6 桌面客户端的正式用户操作文档，帮助用户完成下载安装、登录、选择引擎与模型、会话使用、工作流编排、知识库、自动更新与故障排查。</p>
+<p class="lead">本手册是旭栈 · Dawnstack v1.3.6 桌面客户端的正式用户操作文档，帮助用户完成下载安装、登录、选择引擎与模型、会话使用、工作流编排、知识库、自动更新与故障排查。</p>
 <h2 id="sec-1-1">1.1　内容范围</h2>
 <ul>
   <li><strong>基础使用</strong>：下载、安装、升级、卸载、登录、主界面导航、会话与消息。</li>
@@ -72,13 +72,13 @@
 <h2 id="sec-1-3">1.3　阅读约定</h2>
 <ul>
   <li>界面名称使用「」标注，如「新建会话」「模型」「发布」。</li>
-  <li>路径、配置键与命令使用等宽字体，如 <code>%APPDATA%\xustack</code>。</li>
+  <li>路径、配置键与命令使用等宽字体，如 <code>%APPDATA%\dawnstack</code>。</li>
   <li>带有 <span class="pill">提示</span> 的内容为使用建议；带有 <span class="pill warn">注意</span> 的内容可能影响数据或发布结果，请重点阅读。</li>
 </ul>
 
 <h1 class="chapter" id="ch2"><span class="ch-no">02</span><span class="chapter-title">第2章　产品概览与快速上手</span></h1>
 <h2 id="sec-2-1">2.1　产品定位</h2>
-<p>旭栈 · Xustack 是一款面向研发、测试、运维与办公场景的多 Agent 协作桌面客户端。它把 Claude Code、Codex、Gemini CLI、通义千问、DeepSeek、Kimi 等主流智能体统一汇聚到一个桌面工作台，提供一致的会话管理、引擎与模型选择、执行过程可视化、工作流编排、知识库与结果沉淀能力。</p>
+<p>旭栈 · Dawnstack 是一款面向研发、测试、运维与办公场景的多 Agent 协作桌面客户端。它把 Claude Code、Codex、Gemini CLI、通义千问、DeepSeek、Kimi 等主流智能体统一汇聚到一个桌面工作台，提供一致的会话管理、引擎与模型选择、执行过程可视化、工作流编排、知识库与结果沉淀能力。</p>
 <div class="grid3">
   <div class="card"><span class="tag">多引擎</span><h3>20 个预置引擎</h3><p>每个引擎预置自己的主流模型与推荐默认，新建会话即用。</p></div>
   <div class="card"><span class="tag">可编排</span><h3>工作流</h3><p>把多个 Agent 节点串成自动化任务链，支持变量、取消与运行历史。</p></div>
@@ -112,9 +112,9 @@
 <table>
   <thead><tr><th style="width:20%">平台</th><th style="width:38%">安装包命名</th><th>说明</th></tr></thead>
   <tbody>
-    <tr><td>Windows x64</td><td><code>Xustack-&lt;version&gt;-windows-x64.zip</code></td><td>ZIP 压缩包，解压后运行其中的 <code>.exe</code> 安装程序（NSIS），支持自定义安装目录、快捷方式与安装时设置登录账号。</td></tr>
-    <tr><td>macOS aarch64</td><td><code>Xustack-&lt;version&gt;-macos-aarch64.dmg</code> / <code>.zip</code></td><td>Apple Silicon 版本；发布页有对应资产时可直接下载。未列出表示该版本尚未构建 macOS 包。</td></tr>
-    <tr><td>Linux</td><td><code>Xustack-&lt;version&gt;-linux-amd64.AppImage</code></td><td>构建配置已就绪，当前下载页通常不提供，以页面显示为准。</td></tr>
+    <tr><td>Windows x64</td><td><code>Dawnstack-&lt;version&gt;-windows-x64.zip</code></td><td>ZIP 压缩包，解压后运行其中的 <code>.exe</code> 安装程序（NSIS），支持自定义安装目录、快捷方式与安装时设置登录账号。</td></tr>
+    <tr><td>macOS aarch64</td><td><code>Dawnstack-&lt;version&gt;-macos-aarch64.dmg</code> / <code>.zip</code></td><td>Apple Silicon 版本；发布页有对应资产时可直接下载。未列出表示该版本尚未构建 macOS 包。</td></tr>
+    <tr><td>Linux</td><td><code>Dawnstack-&lt;version&gt;-linux-amd64.AppImage</code></td><td>构建配置已就绪，当前下载页通常不提供，以页面显示为准。</td></tr>
   </tbody>
 </table>
 <div class="callout"><b>校验下载文件</b>在「历史版本与更新记录」中下载对应平台的 <code>SHA256SUMS*.txt</code>，或使用系统命令核对 SHA-256：<code>certutil -hashfile &lt;安装包&gt; SHA256</code>。安装后可在客户端「关于」页查看防伪溯源码，并在正品验证页核对签发记录。</div>
@@ -122,12 +122,12 @@
 <ol class="steps">
   <li>双击安装包启动安装向导，按提示选择安装目录（默认写入程序目录）。</li>
   <li>在「设置登录账号」页面填写本机登录用户名和密码；该账号用于登录本机客户端。</li>
-  <li>等待安装完成并启动「旭栈 Xustack」。首次启动会导入安装时设置的账号、初始化本地数据并检测预置引擎。</li>
+  <li>等待安装完成并启动「旭栈 Dawnstack」。首次启动会导入安装时设置的账号、初始化本地数据并检测预置引擎。</li>
   <li>首次启动时如缺失引擎，客户端会自动解压随安装包内置的引擎包并写入路径，无需手工下载。</li>
 </ol>
 <h2 id="sec-3-3">3.3　macOS 安装</h2>
 <ol class="steps">
-  <li>打开下载的 <code>.dmg</code>，将「旭栈 Xustack」拖入「应用程序」文件夹；或解压 <code>.zip</code> 后移动应用。</li>
+  <li>打开下载的 <code>.dmg</code>，将「旭栈 Dawnstack」拖入「应用程序」文件夹；或解压 <code>.zip</code> 后移动应用。</li>
   <li>首次打开若提示未签名或来自互联网，请在「系统设置 → 隐私与安全性」中确认打开来源；企业分发请使用 Developer ID 签名与公证版本。</li>
   <li>macOS 版本同样包含预置引擎解压与初始化流程；首次启动可能需要授予必要的文件访问权限。</li>
 </ol>
@@ -138,22 +138,22 @@
   <li>若增量更新失败，客户端会提示下载完整安装包；已停止或校验失败的更新不会覆盖当前版本。</li>
 </ul>
 <h2 id="sec-3-5">3.5　卸载</h2>
-<p>Windows 可在「设置 → 应用」或安装目录的卸载程序中卸载；macOS 将应用从「应用程序」移到废纸篓即可。卸载默认不会删除用户数据目录；如需彻底清理，可在备份后手动删除 <code>%APPDATA%\xustack</code>（macOS 为用户数据目录下的 xustack 目录）。</p>
+<p>Windows 可在「设置 → 应用」或安装目录的卸载程序中卸载；macOS 将应用从「应用程序」移到废纸篓即可。卸载默认不会删除用户数据目录；如需彻底清理，可在备份后手动删除 <code>%APPDATA%\dawnstack</code>（macOS 为用户数据目录下的 dawnstack 目录）。</p>
 <h2 id="sec-3-6">3.6　关键目录一览</h2>
 <table class="compact">
   <thead><tr><th style="width:42%">路径</th><th>用途</th></tr></thead>
   <tbody>
-    <tr><td><code>%APPDATA%\xustack\config.json</code></td><td>客户端设置：主题、默认模型、各引擎自定义路径、自定义大模型等。</td></tr>
-    <tr><td><code>%APPDATA%\xustack\release-runs.json</code></td><td>本地构建的发布任务记录与续传上下文。</td></tr>
-    <tr><td><code>C:\Program Files\Xustack\resources</code></td><td>常见默认安装资源目录（含 app.asar、engine-bundles 等）；实际以安装时选择为准。</td></tr>
-    <tr><td><code>%APPDATA%\xustack\logs</code></td><td>客户端运行日志，可按保留天数自动清理。</td></tr>
-    <tr><td><code>%APPDATA%\xustack\updates</code></td><td>下载与解压的增量更新暂存目录。</td></tr>
+    <tr><td><code>%APPDATA%\dawnstack\config.json</code></td><td>客户端设置：主题、默认模型、各引擎自定义路径、自定义大模型等。</td></tr>
+    <tr><td><code>%APPDATA%\dawnstack\release-runs.json</code></td><td>本地构建的发布任务记录与续传上下文。</td></tr>
+    <tr><td><code>C:\Program Files\Dawnstack\resources</code></td><td>常见默认安装资源目录（含 app.asar、engine-bundles 等）；实际以安装时选择为准。</td></tr>
+    <tr><td><code>%APPDATA%\dawnstack\logs</code></td><td>客户端运行日志，可按保留天数自动清理。</td></tr>
+    <tr><td><code>%APPDATA%\dawnstack\updates</code></td><td>下载与解压的增量更新暂存目录。</td></tr>
   </tbody>
 </table>
 
 <h1 class="chapter" id="ch4"><span class="ch-no">04</span><span class="chapter-title">第4章　登录与主界面</span></h1>
 <h2 id="sec-4-1">4.1　登录窗口</h2>
-<p>启动客户端后先显示独立登录窗口，展示旭栈品牌图标与「旭栈 · Xustack」名称。输入安装时设置的本机账号和密码登录；支持显示/隐藏密码与错误提示。测试环境可使用管理员提供的演示账号。登录成功后才创建主窗口。</p>
+<p>启动客户端后先显示独立登录窗口，展示旭栈品牌图标与「旭栈 · Dawnstack」名称。输入安装时设置的本机账号和密码登录；支持显示/隐藏密码与错误提示。测试环境可使用管理员提供的演示账号。登录成功后才创建主窗口。</p>
 <h2 id="sec-4-2">4.2　主界面导航</h2>
 <table>
   <thead><tr><th style="width:18%">导航</th><th>主要用途</th></tr></thead>
@@ -265,7 +265,7 @@
   </tbody>
 </table>
 <h2 id="sec-7-5">7.5　代码模式工作流程与补丁包</h2>
-<p>在代码模式选择工作目录并发送任务，Agent 会读取源码、定位问题并修改文件。修改完成后自动生成补丁包：<code>patch.diff</code>、修改后的完整文件、<code>README.md</code> 与 zip 压缩包，并在回复中给出路径。用户要求 Word 时，分析方案可写入工程下的 <code>xustack-output/*.doc</code>。自定义大模型在代码/自动/只读模式下会使用本地工具循环（list_dir / read_file / search_code / replace_in_file / write_file），最多 32 轮工具调用。</p>
+<p>在代码模式选择工作目录并发送任务，Agent 会读取源码、定位问题并修改文件。修改完成后自动生成补丁包：<code>patch.diff</code>、修改后的完整文件、<code>README.md</code> 与 zip 压缩包，并在回复中给出路径。用户要求 Word 时，分析方案可写入工程下的 <code>dawnstack-output/*.doc</code>。自定义大模型在代码/自动/只读模式下会使用本地工具循环（list_dir / read_file / search_code / replace_in_file / write_file），最多 32 轮工具调用。</p>
 <h2 id="sec-7-6">7.6　模型额度与常见报错</h2>
 <table class="compact">
   <thead><tr><th style="width:28%">提示 / 错误码</th><th>含义与处理</th></tr></thead>
@@ -317,7 +317,7 @@
 <h2 id="sec-9-4">9.4　协议探测</h2>
 <p>环境检测中可对在线引擎执行「探测协议」：客户端以非交互方式运行该引擎并分析输出格式（NDJSON 事件流 / 纯文本），显示命令、耗时、退出码、事件计数、样本行与 stderr 摘要。协议探测仅用于诊断，不会修改引擎配置。</p>
 <h2 id="sec-9-5">9.5　引擎目录与路径</h2>
-<p>默认引擎安装目录通常为 <code>D:\Program Files\Xustack\agents\&lt;key&gt;</code>（可在设置中修改）；旧版本可能位于其他目录，客户端会自动识别受管目录与 .cmd 启动器。自定义路径保存在 <code>config.json</code> 的 <code>customAgentPaths</code> 中。</p>
+<p>默认引擎安装目录通常为 <code>D:\Program Files\Dawnstack\agents\&lt;key&gt;</code>（可在设置中修改）；旧版本可能位于其他目录，客户端会自动识别受管目录与 .cmd 启动器。自定义路径保存在 <code>config.json</code> 的 <code>customAgentPaths</code> 中。</p>
 
 <h1 class="chapter" id="ch10"><span class="ch-no">10</span><span class="chapter-title">第10章　工作流编排</span></h1>
 <h2 id="sec-10-1">10.1　功能概览</h2>
@@ -400,8 +400,8 @@
 <p>发布说明、改动文件、是否已推送标签等上下文会持久化到 <code>release-runs.json</code>。应用退出、重新登录或重启后，未完成的发布任务会自动续传：已推送标签的任务继续等待 CI 与上传，尚未提交的任务从安全检查点继续，暂停中的任务保持暂停，重新登录后点击「继续发布」即可。旧版本因应用退出被标记为中断的任务会在升级后自动迁移续传。</p>
 <h2 id="sec-14-5">14.5　Windows 与 macOS 发布</h2>
 <ul>
-<li>Windows 全量：<code>Xustack-&lt;version&gt;-windows-x64.zip</code>（解压后运行其中的安装程序）；增量：<code>Xustack-Update-&lt;from&gt;-to-&lt;version&gt;.7z</code>；清单 <code>update.json</code>、校验 <code>SHA256SUMS.txt</code>。</li>
-  <li>macOS aarch64 全量：<code>Xustack-&lt;version&gt;-macos-aarch64.dmg</code> / <code>.zip</code>；增量：<code>Xustack-Update-&lt;from&gt;-to-&lt;version&gt;-macos-aarch64.zip</code>；清单 <code>update-macos.json</code>、校验 <code>SHA256SUMS-macos.txt</code>。</li>
+<li>Windows 全量：<code>Dawnstack-&lt;version&gt;-windows-x64.zip</code>（解压后运行其中的安装程序）；增量：<code>Dawnstack-Update-&lt;from&gt;-to-&lt;version&gt;.7z</code>；清单 <code>update.json</code>、校验 <code>SHA256SUMS.txt</code>。</li>
+  <li>macOS aarch64 全量：<code>Dawnstack-&lt;version&gt;-macos-aarch64.dmg</code> / <code>.zip</code>；增量：<code>Dawnstack-Update-&lt;from&gt;-to-&lt;version&gt;-macos-aarch64.zip</code>；清单 <code>update-macos.json</code>、校验 <code>SHA256SUMS-macos.txt</code>。</li>
   <li>macOS 构建必须在 macOS 构建机执行；未配置 macOS runner 时 Windows 全量+增量资产齐全仍可完成，并记录「未检测到 macOS 发布资产」警告。</li>
 </ul>
 
@@ -432,7 +432,7 @@
 </ul>
 <h2 id="sec-15-5">15.5　性能与数据安全建议</h2>
 <ul>
-  <li>定期备份 <code>%APPDATA%\xustack</code> 中的设置、知识库与工作流数据；升级前无需卸载旧版。</li>
+  <li>定期备份 <code>%APPDATA%\dawnstack</code> 中的设置、知识库与工作流数据；升级前无需卸载旧版。</li>
   <li>不要在共享电脑上保存高权限 API Key；使用独立系统账号并开启磁盘加密。</li>
   <li>对代码模式的重要修改先提交 Git 或保留备份；使用补丁包审核变更后再合并。</li>
 </ul>
@@ -456,10 +456,10 @@
   <thead><tr><th style="width:34%">项目</th><th>默认值 / 说明</th></tr></thead>
   <tbody>
     <tr><td>演示/测试账号</td><td>admin / admin123；demo / demo123（以实际安装配置为准）</td></tr>
-    <tr><td>客户端数据目录</td><td><code>%APPDATA%\xustack</code>（macOS 为用户数据目录下的 xustack）</td></tr>
-    <tr><td>设置文件</td><td><code>%APPDATA%\xustack\config.json</code></td></tr>
-    <tr><td>发布记录（本地构建）</td><td><code>%APPDATA%\xustack\release-runs.json</code></td></tr>
-    <tr><td>默认引擎目录</td><td><code>D:\Program Files\Xustack\agents</code>（可在设置中修改）</td></tr>
+    <tr><td>客户端数据目录</td><td><code>%APPDATA%\dawnstack</code>（macOS 为用户数据目录下的 dawnstack）</td></tr>
+    <tr><td>设置文件</td><td><code>%APPDATA%\dawnstack\config.json</code></td></tr>
+    <tr><td>发布记录（本地构建）</td><td><code>%APPDATA%\dawnstack\release-runs.json</code></td></tr>
+    <tr><td>默认引擎目录</td><td><code>D:\Program Files\Dawnstack\agents</code>（可在设置中修改）</td></tr>
     <tr><td>默认云端服务地址</td><td><code>http://localhost:8080</code>（可选，需自行部署）</td></tr>
     <tr><td>官方下载页</td><td>https://xustack-download.pages.dev/</td></tr>
     <tr><td>正品验证页</td><td>https://xustack-download.pages.dev/verify/</td></tr>
@@ -487,7 +487,7 @@
   </tbody>
 </table>
 
-<div class="footer-note">© 2026 旭栈 · Xustack 产品团队 保留所有权利。官方下载：https://xustack-download.pages.dev/ · 本手册版本 V1.3.6。</div>
+<div class="footer-note">© 2026 旭栈 · Dawnstack 产品团队 保留所有权利。官方下载：https://xustack-download.pages.dev/ · 本手册版本 V1.3.6。</div>
 
 <script>
 (function () {
