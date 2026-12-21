@@ -68,10 +68,15 @@
       ],
       "manual": {
         "title": "Dawnstack 用户操作手册",
-        "version": "V1.3.9",
-        "description": "覆盖下载安装、预置引擎与推荐模型、汇智厅、工作流、知识库、自动更新与正品溯源，以及常见问题。",
-        "pdf": "manual/dawnstack-manual-v1.3.9.pdf",
-        "online": "manual/"
+        "version": "V1.3.12",
+        "pages": 44,
+        "description": "44 页官方手册，覆盖官方下载与账号登录、20 个预置引擎与推荐模型、会话与执行过程、汇智厅、工作流、知识库、自动更新、设置与下载站留言板。",
+        "pdf": "manual/dawnstack-manual-v1.3.12.pdf",
+        "online": "manual/",
+        "coverSeries": "DAWNSTACK MANUAL",
+        "coverName": "Dawnstack",
+        "coverTitle": "安装、配置与操作手册",
+        "theme": "indigo"
       }
     },
     {
