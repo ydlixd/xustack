@@ -14,7 +14,7 @@
     <meta property="og:title" content="Dawnstack 产品中心 · 官方下载" />
     <meta property="og:description" content="好工具，在这里相遇。持续上新的官方软件产品目录。" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="site.css?v=20261221.3" />
+    <link rel="stylesheet" href="site.css?v=20261222.2" />
   </head>
   <body>
     <a class="skip-link" href="#main">跳到主要内容</a>
@@ -23,12 +23,10 @@
     <div class="locked-view" id="lockedView">
       <header class="locked-header wrap">
         <a class="brand" href="#" aria-label="Dawnstack 产品中心">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
+          <img class="brand-mark" src="brand-mark.svg" alt="" width="46" height="46" />
           <span class="brand-copy">
-            <span class="brand-name">Dawnstack</span>
-            <span class="brand-sub">产品中心 <i></i> PRODUCT LIBRARY</span>
+            <span class="brand-name"><span class="brand-title">Dawnstack</span><span class="brand-cn">产品中心</span></span>
+            <span class="brand-sub">PRODUCT CENTER<i></i><span class="brand-sub-tagline">多款好产品，一个入口</span></span>
           </span>
         </a>
         <button type="button" class="btn btn-secondary" id="lockedTopLogin">登录 / 注册</button>
@@ -36,9 +34,7 @@
       <main class="locked-main">
         <div class="locked-card">
           <div class="locked-visual" aria-hidden="true">
-            <span class="brand-mark">
-              <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
+            <img class="brand-mark" src="brand-mark.svg" alt="" width="68" height="68" />
           </div>
           <h1>更多好工具，<br /><span>在这里等你。</span></h1>
           <p>Dawnstack 产品中心汇集团队的软件作品。登录后即可查看全部产品、下载官方安装包，并获取使用手册与版本记录。</p>
@@ -55,18 +51,18 @@
       <div class="hero-shell">
         <header class="site-header wrap">
           <a class="brand" href="#" aria-label="Dawnstack 产品中心 首页">
-            <span class="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
+            <img class="brand-mark" src="brand-mark.svg" alt="" width="46" height="46" />
             <span class="brand-copy">
-              <span class="brand-name">Dawnstack</span>
-              <span class="brand-sub">产品中心 <i></i> PRODUCT LIBRARY</span>
+              <span class="brand-name"><span class="brand-title">Dawnstack</span><span class="brand-cn">产品中心</span></span>
+              <span class="brand-sub">PRODUCT CENTER<i></i><span class="brand-sub-tagline">多款好产品，一个入口</span></span>
             </span>
           </a>
           <nav class="primary-nav" aria-label="主导航">
             <a href="#products">全部产品</a>
             <a href="#manual">使用手册</a>
+            <a href="#community">交流群</a>
             <a href="#trust">下载保障</a>
+            <a href="#messages">留言板</a>
             <a href="#history">更新日志</a>
           </nav>
           <div class="header-account">
@@ -76,7 +72,7 @@
 
         <section class="hero wrap" aria-labelledby="heroTitle">
           <div class="hero-copy">
-            <p class="eyebrow">DAWNSTACK PRODUCT LIBRARY</p>
+            <p class="eyebrow">DAWNSTACK PRODUCT CENTER</p>
             <h1 id="heroTitle">好工具，<br /><span class="hero-title-accent">在这里相遇。</span></h1>
             <p class="hero-lead">
               Dawnstack 产品中心汇集团队打造的软件作品。从多 Agent 协作到代码审计，每一款产品都提供清晰的版本信息、<strong>官方安装包</strong>与可信的下载指引。
@@ -196,11 +192,102 @@
             <div>
               <p class="section-kicker">USER MANUALS · 使用手册</p>
               <h2 id="manualTitle">遇到问题，翻开手册。</h2>
-              <p class="section-intro">从安装部署到日常操作，官方手册与产品同步更新。登录后即可下载 PDF，部分手册支持在线阅读。</p>
+              <p class="section-intro">从安装部署到日常操作，官方手册与产品同步更新。Dawnstack 手册已更新至 V1.3.12，登录后即可下载 PDF 或在线阅读。</p>
             </div>
             <div class="section-live"><i></i>官方手册 · PDF</div>
           </div>
           <div id="manualContent" class="manual-stack"></div>
+        </section>
+
+        <section class="section community wrap" id="community" aria-labelledby="communityTitle">
+          <div class="community-card">
+            <div class="community-copy">
+              <p class="section-kicker">COMMUNITY · 产品交流群</p>
+              <h2 id="communityTitle">一起用，<br /><span>也一起聊。</span></h2>
+              <p class="community-lead">扫描二维码加入「产品交流沟通群」，和产品团队、其他用户交流使用心得，反馈问题与建议，了解新品和手册更新。</p>
+              <div class="community-tags" aria-label="交流群能做什么">
+                <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.6 7.6 0 0 1-8 7.7 8.6 8.6 0 0 1-3.2-.7L4 20l1.2-3.8A7.5 7.5 0 0 1 4 11.5a7.6 7.6 0 0 1 8-7.7 7.6 7.6 0 0 1 8 7.7Z"/></svg>使用交流</span>
+                <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c.7 5.7 3.3 8.3 9 9-5.7.7-8.3 3.3-9 9-.7-5.7-3.3-8.3-9-9 5.7-.7 8.3-3.3 9-9Z"/></svg>问题互助</span>
+                <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12.5c0 4-3.1 7.2-7 7.2s-7-3.2-7-7.2 3.1-7.2 7-7.2 7 3.2 7 7.2ZM12 8.5v4l2.5 1.5"/><path d="M19 4.2 21 6M5 4.2 3 6"/></svg>上新早知道</span>
+              </div>
+              <p class="community-alt">不方便扫码？<a href="#messages">去留言板留言<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg></a></p>
+            </div>
+            <figure class="community-qr" id="communityQr" data-expires="2026-12-29T23:59:59+08:00">
+              <a class="community-qr-frame" href="assets/community-qr.png" target="_blank" rel="noopener" aria-label="打开产品交流沟通群二维码原图">
+                <img id="communityQrImg" src="assets/community-qr.png" alt="产品交流沟通群微信群二维码" width="588" height="588" loading="lazy" />
+              </a>
+              <figcaption>
+                <span class="community-qr-kicker"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11a6.8 6.8 0 0 1 12.8-3.5"/><path d="M17.4 3.9v3.9h-3.9"/><path d="M19.5 13a6.8 6.8 0 0 1-12.8 3.5"/><path d="M6.6 20.1v-3.9h3.9"/></svg>微信扫码 · 加入群聊</span>
+                <strong>产品交流沟通群</strong>
+                <span class="community-qr-expiry" id="communityQrExpiry">群二维码有效期至 2026-12-29</span>
+              </figcaption>
+              <p class="community-qr-expired" role="status">群二维码已过期，请前往留言板联系产品团队获取新码。</p>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section messages wrap" id="messages" aria-labelledby="messagesTitle">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">MESSAGE BOARD · 留言板</p>
+              <h2 id="messagesTitle">有话想说，给我们留言。</h2>
+              <p class="section-intro">使用中遇到的问题、想要的功能或任何建议，都可以写在这里。产品团队的留言对所有人公开；你的留言与官方回复仅你和管理员可见。</p>
+            </div>
+            <div class="section-live"><i></i>官方回复 · 留言板</div>
+          </div>
+
+          <section class="public-messages hidden" id="publicMessages" aria-labelledby="publicMessagesTitle">
+            <div class="public-head">
+              <div>
+                <p class="section-kicker">FROM THE TEAM · 团队留言</p>
+                <h3 id="publicMessagesTitle">来自产品团队</h3>
+              </div>
+              <span class="public-count" id="publicCount">0 条公开留言</span>
+            </div>
+            <div class="public-list" id="publicList"></div>
+          </section>
+
+          <div class="message-layout">
+            <section class="message-compose-card" aria-labelledby="composeTitle">
+              <div class="compose-head">
+                <span class="compose-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a8.2 8.2 0 0 1-8.5 8.2 9 9 0 0 1-3.4-.7L4 20l1.2-4a7.8 7.8 0 0 1-1.7-4.9A8.2 8.2 0 0 1 12 3.2a8.2 8.2 0 0 1 8.5 8.3Z"/><path d="M8.2 10.5h7.6M8.2 14h4.6"/></svg>
+                </span>
+                <div>
+                  <h3 id="composeTitle">写一条留言</h3>
+                  <p>告诉我们你的想法，我们会认真阅读。</p>
+                </div>
+              </div>
+              <form id="messageForm" novalidate>
+                <label class="sr-only" for="messageContent">留言内容</label>
+                <textarea id="messageContent" name="content" rows="7" maxlength="1000" placeholder="使用体验如何？希望增加什么功能？遇到什么问题？…"></textarea>
+                <div class="compose-meta"><span id="messageCounter">0 / 1000</span><span>请勿填写密码等敏感信息</span></div>
+                <div class="message-form-error hidden" id="messageError" role="alert"></div>
+                <div class="message-form-success hidden" id="messageSuccess" role="status"></div>
+                <button type="submit" class="btn btn-primary compose-submit" id="messageSubmit">
+                  提交留言
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5 10 14M20.5 3.5 14 20.5l-4-6.5-6.5-4 17-6.5Z"/></svg>
+                </button>
+              </form>
+              <p class="compose-note">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>
+                你的留言与回复仅你和管理员可见，不会展示给其他用户。
+              </p>
+            </section>
+
+            <section class="message-inbox" aria-labelledby="inboxTitle">
+              <div class="inbox-head">
+                <div>
+                  <p class="section-kicker">MY MESSAGES · 我的留言</p>
+                  <h3 id="inboxTitle">我的留言与回复</h3>
+                </div>
+                <span class="inbox-summary" id="messageSummary" aria-live="polite">正在读取…</span>
+              </div>
+              <div class="message-list" id="messageList" aria-live="polite">
+                <div class="message-empty">正在读取留言…</div>
+              </div>
+            </section>
+          </div>
         </section>
 
         <section class="section wrap" id="history" aria-labelledby="historyTitle">
@@ -238,12 +325,10 @@
         <div class="footer-main wrap">
           <div class="footer-brand">
             <a class="brand" href="#" aria-label="Dawnstack 产品中心 首页">
-              <span class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </span>
+              <img class="brand-mark" src="brand-mark.svg" alt="" width="46" height="46" />
               <span class="brand-copy">
-                <span class="brand-name">Dawnstack</span>
-                <span class="brand-sub">产品中心 <i></i> PRODUCT LIBRARY</span>
+                <span class="brand-name"><span class="brand-title">Dawnstack</span><span class="brand-cn">产品中心</span></span>
+                <span class="brand-sub">PRODUCT CENTER<i></i><span class="brand-sub-tagline">多款好产品，一个入口</span></span>
               </span>
             </a>
             <p>把好用的软件，放在容易找到的地方。一个入口，浏览团队持续推出的全部产品。</p>
@@ -258,6 +343,8 @@
             <div class="footer-col">
               <strong>支持</strong>
               <a href="#manual">使用手册</a>
+              <a href="#community">加入交流群</a>
+              <a href="#messages">留言板</a>
               <a href="https://xustack-download.pages.dev/verify/" target="_blank" rel="noopener">正品验证</a>
               <a href="#security">安全下载说明</a>
             </div>
@@ -274,10 +361,8 @@
     <div class="auth-backdrop hidden" id="authBackdrop" role="presentation" aria-hidden="true">
       <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-describedby="authSubtitle">
         <div class="auth-showcase">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#13221E"/><circle cx="32.5" cy="15" r="5" fill="#F5704B"/><path d="M8.5 26.5 24 18.3l15.5 8.2L24 34.7 8.5 26.5Z" fill="#FFF9EC"/><path d="M12 32.8 24 39l12-6.2" fill="none" stroke="#8F9DFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          <p class="auth-showcase-eyebrow">DAWNSTACK PRODUCT LIBRARY</p>
+          <img class="brand-mark" src="brand-mark.svg" alt="" width="46" height="46" />
+          <p class="auth-showcase-eyebrow">DAWNSTACK PRODUCT CENTER</p>
           <h3>一个入口，<br />发现<span>更多好工具。</span></h3>
           <p>登录后查看全部产品、官方安装包与版本记录。Dawnstack 产品中心会持续收录新的软件作品。</p>
           <div class="auth-showcase-chips"><span>官方安装包</span><span>版本记录</span><span>正品验证</span></div>
@@ -313,6 +398,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=20261221.3" defer></script>
+    <script src="app.js?v=20261222.2" defer></script>
   </body>
 </html>
