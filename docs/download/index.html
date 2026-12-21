@@ -106,12 +106,63 @@
       .release-notes summary { cursor: pointer; font-size: 10.5px; color: var(--indigo); }
       .release-notes pre { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--paper); font: 10.5px/1.75 var(--mono); white-space: pre-wrap; word-break: break-word; color: var(--muted); max-height: 260px; overflow: auto; }
       .history-empty { font-size: 11px; color: var(--muted); }
+      .activity { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: 0 10px 30px rgba(11, 16, 38, .05); }
+      .activity-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+      .activity-kicker { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 9.5px; font-weight: 700; letter-spacing: .8px; color: var(--indigo); }
+      .activity-kicker i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(28, 156, 120, .12); }
+      .activity h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.2px; }
+      .activity-desc { margin: 0; max-width: 620px; font-size: 11px; line-height: 1.7; color: var(--muted); }
+      .activity-badge { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 24px; margin-top: 2px; padding: 0 9px; border-radius: 999px; background: var(--green-soft); color: #167a5b; font-size: 10px; font-weight: 650; white-space: nowrap; }
+      .activity-badge i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: activityPulse 1.8s ease-out infinite; }
+      @keyframes activityPulse { 0% { box-shadow: 0 0 0 0 rgba(28,156,120,.3); } 70% { box-shadow: 0 0 0 5px rgba(28,156,120,0); } 100% { box-shadow: 0 0 0 0 rgba(28,156,120,0); } }
+      .activity-metrics { display: grid; grid-template-columns: 1.08fr 1.3fr .9fr; gap: 9px; margin-top: 15px; }
+      .activity-metric { min-width: 0; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+      .activity-metric.primary { background: linear-gradient(135deg, #f2f5ff, #ecf0ff); border-color: #dce2ff; }
+      .activity-metric > span { display: block; margin-bottom: 3px; font-size: 10px; line-height: 1.5; color: var(--muted); }
+      .activity-metric div { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+      .activity-metric b { font: 700 21px/1.25 var(--mono); letter-spacing: -.6px; color: var(--text); overflow-wrap: anywhere; }
+      .activity-metric.primary b { color: var(--indigo); font-size: 24px; }
+      .activity-metric b.time { font-size: 14px; line-height: 1.75; letter-spacing: -.2px; white-space: nowrap; }
+      .activity-metric em { font-style: normal; font-size: 10px; color: var(--muted); }
+      .activity-metric small { display: block; margin-top: 1px; font-size: 9px; color: #9aa4c2; }
+      .activity-legend { display: flex; align-items: flex-start; gap: 7px; margin-top: 10px; padding: 8px 10px; border: 1px solid #f3e4bc; border-radius: 9px; background: #fff9e9; color: #8a6a24; font-size: 10.5px; line-height: 1.6; }
+      .activity-legend i { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; margin-top: 1px; border-radius: 50%; background: #f4dc9e; color: #7a5c18; font: 700 9px/1 var(--mono); font-style: normal; }
+      .activity-subtitle { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 15px 0 7px; }
+      .activity-subtitle span { font-size: 11.5px; font-weight: 700; color: var(--text); }
+      .activity-subtitle small { font-size: 9.5px; color: var(--muted); }
+      .geo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .geo-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 27px; padding: 3px 8px 3px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: #47527a; font-size: 10.5px; }
+      .geo-chip b { padding: 1px 5px; border-radius: 5px; background: var(--green-soft); color: #167a5b; font: 650 9.5px/1.45 var(--mono); font-weight: 650; white-space: nowrap; }
+      .activity-table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+      .activity-table { width: 100%; min-width: 650px; border-collapse: collapse; font-size: 10.5px; }
+      .activity-table th { padding: 9px 11px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); background: var(--paper); color: var(--muted); font-size: 9.5px; font-weight: 600; letter-spacing: .2px; }
+      .activity-table td { padding: 9px 11px; vertical-align: middle; border-top: 1px solid #edf0f9; color: #47527a; line-height: 1.55; }
+      .activity-table tbody tr:first-child td { border-top: 0; }
+      .activity-table tbody tr:hover td { background: #fafbff; }
+      .activity-table tbody tr.is-latest td { background: #f8fdfb; }
+      .activity-table tbody tr.is-latest:hover td { background: #f3fbf8; }
+      .activity-table td.time { font-family: var(--mono); font-size: 10px; color: #2d3a61; white-space: nowrap; }
+      .activity-table td.ver { font-family: var(--mono); font-weight: 700; color: var(--text); white-space: nowrap; }
+      .activity-table td.file { max-width: 330px; color: #4b587b; font-family: var(--mono); font-size: 9.5px; overflow-wrap: anywhere; }
+      .activity-table td.place { color: #3f4e73; white-space: nowrap; }
+      .activity-table td.place.unknown { color: var(--muted); font-style: normal; }
+      .activity-table td.activity-empty { padding: 23px 14px; text-align: center; color: var(--muted); font-size: 11px; line-height: 1.7; }
+      .activity-foot { margin-top: 9px; color: var(--muted); font-size: 9.5px; line-height: 1.7; }
       .hidden { display: none !important; }
       @media (max-width: 760px) {
         .cards { grid-template-columns: 1fr; }
         .hero { padding: 20px; }
         .top { align-items: flex-start; }
         .manual-card { flex-direction: column; align-items: flex-start; }
+        .top nav { flex-wrap: wrap; justify-content: flex-end; }
+        .activity { padding: 18px 16px; }
+        .activity-head { flex-direction: column; gap: 8px; }
+        .activity-badge { align-self: flex-start; }
+        .activity-metrics { grid-template-columns: 1fr; }
+        .activity-subtitle { align-items: flex-start; flex-direction: column; gap: 2px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .activity-badge i { animation: none; }
       }
     </style>
   </head>
@@ -126,6 +177,7 @@
           </div>
         </div>
         <nav>
+          <a href="#activity">下载动态</a>
           <a href="manual/">操作手册</a>
           <a href="https://xustack-download.pages.dev/verify/">正品验证</a>
           <a href="#history">历史版本与更新记录</a>
@@ -141,7 +193,7 @@
         <div class="latest">
           <span class="pill" id="versionPill"><i></i>正在读取最新版本…</span>
           <span id="releaseMeta"></span>
-          <span class="download-stat-chip hidden" id="downloadTotal" title="仅统计通过官方下载站下载的安装包，不记录个人信息"></span>
+          <span class="download-stat-chip hidden" id="downloadTotal" title="仅统计通过官方下载站的完整安装包；不保存 IP、Cookie 或设备标识"></span>
           <a id="releaseNotesLink" href="#history">查看更新说明</a>
         </div>
 
@@ -204,8 +256,60 @@
         <div class="links">
           <a id="shaLink" href="#" target="_blank" rel="noopener">SHA256SUMS</a>
           <a href="manual/dawnstack-manual-v1.3.9.pdf">操作手册 PDF</a>
+          <a href="#activity">下载动态</a>
           <a href="#history">历史版本与更新记录</a>
           <a href="https://xustack-download.pages.dev/verify/">正品验证页</a>
+        </div>
+      </section>
+
+      <section class="activity" id="activity" aria-labelledby="activityTitle">
+        <div class="activity-head">
+          <div>
+            <div class="activity-kicker"><i></i>DOWNLOAD ACTIVITY · 下载动态</div>
+            <h2 id="activityTitle">下载次数、时间与地点</h2>
+            <p class="activity-desc">查看最近下载的次数、时间、版本与来源地区。地点由 Cloudflare 网络提供，仅到国家 / 地区 / 城市级别；不保存 IP、Cookie 或设备标识。</p>
+          </div>
+          <span class="activity-badge"><i></i>每 60 秒刷新</span>
+        </div>
+        <div class="activity-metrics">
+          <div class="activity-metric primary">
+            <span>累计下载次数</span>
+            <div><b id="activityTotal">—</b><em>次</em></div>
+          </div>
+          <div class="activity-metric">
+            <span>最近下载时间</span>
+            <div><b class="time" id="activityLatest">—</b></div>
+            <small>北京时间（UTC+8）</small>
+          </div>
+          <div class="activity-metric">
+            <span>已记录明细</span>
+            <div><b id="activityTracked">—</b><em>次</em></div>
+          </div>
+        </div>
+        <div class="activity-legend hidden" id="activityLegend"><i>i</i><span id="activityLegendText"></span></div>
+        <div class="hidden" id="activityGeoWrap">
+          <div class="activity-subtitle">
+            <span>来源地区分布</span>
+            <small>按已记录的下载明细汇总</small>
+          </div>
+          <div class="geo-chips" id="activityGeo"></div>
+        </div>
+        <div class="activity-subtitle">
+          <span>最近下载记录</span>
+          <small>最多显示最近 50 条 · 时间为北京时间（UTC+8）</small>
+        </div>
+        <div class="activity-table-wrap">
+          <table class="activity-table">
+            <thead>
+              <tr><th>下载时间（北京时间）</th><th>版本</th><th>安装包</th><th>下载地点</th></tr>
+            </thead>
+            <tbody id="activityRows">
+              <tr><td class="activity-empty" colspan="4">正在读取下载动态…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="activity-foot">
+          仅统计通过本站下载的完整安装包（GET、无 Range、上游 200）；续传、校验文件与非安装包不计。地点来自 Cloudflare 边缘网络的粗略定位，可能与实际所在城市存在偏差。逐条明细自本次更新上线起记录，此前的历史累计只有总数，无法补录时间与地点。
         </div>
       </section>
 
@@ -223,7 +327,7 @@
 
       <section class="history" id="history">
         <h2>历史版本与更新记录</h2>
-        <p class="history-desc">此处列出各个已发布版本的安装包与更新说明，安装包均通过官方站内下载服务获取；下载次数按版本与安装包累计，不记录个人信息。</p>
+        <p class="history-desc">此处列出各个已发布版本的安装包与更新说明，安装包均通过官方站内下载服务获取；下载次数按版本与安装包累计，最近下载时间与来源地区见上方「下载动态」。</p>
         <div id="historyList" class="history-empty">正在读取历史版本…</div>
       </section>
 
@@ -236,7 +340,7 @@
       <div class="foot">
         © <span id="year"></span> Dawnstack 产品团队<br />
         官网：<a href="https://xustack-download.pages.dev/">xustack-download.pages.dev</a>（Cloudflare 加速下载）<br />
-        下载数据来自官方发布记录；下载次数仅按版本与安装包汇总，页面不收集个人身份信息。
+        下载数据来自官方发布记录；统计保存下载次数、服务器时间与 Cloudflare 提供的粗略地区，不保存 IP、Cookie 或设备标识。
       </div>
     </div>
 
@@ -285,6 +389,45 @@
           return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
         }
 
+        function formatDateTime(value) {
+          if (!value) return ''
+          var d = new Date(value)
+          if (isNaN(d.getTime())) return ''
+          // 北京时间固定为 UTC+8，无夏令时；按 UTC 字段输出，避免受访问者本地时区影响。
+          var bj = new Date(d.getTime() + 8 * 60 * 60 * 1000)
+          var p = function (n) { return String(n).padStart(2, '0') }
+          return bj.getUTCFullYear() + '-' + p(bj.getUTCMonth() + 1) + '-' + p(bj.getUTCDate()) + ' ' +
+            p(bj.getUTCHours()) + ':' + p(bj.getUTCMinutes()) + ':' + p(bj.getUTCSeconds())
+        }
+
+        var regionDisplayNames = null
+        try {
+          if (typeof Intl !== 'undefined' && Intl.DisplayNames) regionDisplayNames = new Intl.DisplayNames(['zh-CN'], { type: 'region' })
+        } catch (e) {
+          regionDisplayNames = null
+        }
+
+        function countryName(code) {
+          var value = String(code || '').toUpperCase()
+          if (!value) return ''
+          if (regionDisplayNames) {
+            try {
+              var name = regionDisplayNames.of(value)
+              if (name) return name
+            } catch (e) {}
+          }
+          return value
+        }
+
+        function formatLocation(country, region, city) {
+          var parts = []
+          var c = countryName(country)
+          if (c) parts.push(c)
+          if (region) parts.push(String(region))
+          if (city) parts.push(String(city))
+          return parts.length ? parts.join(' · ') : '未知地区'
+        }
+
         function escapeHtml(value) {
           return String(value == null ? '' : value)
             .replace(/&/g, '&amp;')
@@ -329,6 +472,83 @@
             chip.classList.add('unavailable')
             chip.textContent = '下载统计暂不可用'
           }
+          renderActivity(downloadStats)
+        }
+
+        function renderActivity(data) {
+          var totalEl = document.getElementById('activityTotal')
+          var latestEl = document.getElementById('activityLatest')
+          var trackedEl = document.getElementById('activityTracked')
+          var legend = document.getElementById('activityLegend')
+          var legendText = document.getElementById('activityLegendText')
+          var geoWrap = document.getElementById('activityGeoWrap')
+          var geoEl = document.getElementById('activityGeo')
+          var rowsEl = document.getElementById('activityRows')
+          if (!totalEl || !rowsEl) return
+          var available = !!(data && data.available)
+          if (!available) {
+            totalEl.textContent = '—'
+            latestEl.textContent = '—'
+            trackedEl.textContent = '—'
+            legend.classList.add('hidden')
+            geoWrap.classList.add('hidden')
+            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="4">下载动态暂时不可用，请稍后刷新重试。</td></tr>'
+            return
+          }
+          var total = Math.max(0, Number(data.total) || 0)
+          var events = Array.isArray(data.events) ? data.events : []
+          var locations = Array.isArray(data.locations) ? data.locations : []
+          var detailAvailable = !!data.detailAvailable
+          var tracked = Math.max(0, Number(data.eventsTotal) || 0)
+          totalEl.textContent = formatCount(total)
+          trackedEl.textContent = detailAvailable ? formatCount(tracked) : '—'
+          var latest = events.length > 0 && events[0].at ? events[0].at : data.updatedAt
+          latestEl.textContent = latest ? formatDateTime(latest) : '—'
+
+          var notice = ''
+          if (!detailAvailable) {
+            notice = '下载明细暂时不可用；累计下载次数仍正常显示。'
+          } else if (tracked === 0 && total > 0) {
+            notice = '目前累计 ' + formatCount(total) + ' 次下载均为本次升级前的历史累计：只保留总数，没有逐条时间与地点。升级后的下一次下载会出现在下方列表中。'
+          } else if (tracked > 0 && total > tracked) {
+            notice = '累计 ' + formatCount(total) + ' 次下载中，有 ' + formatCount(total - tracked) + ' 次为升级前的历史汇总（仅有次数，无时间与地点）；逐条明细已记录 ' + formatCount(tracked) + ' 次。'
+          }
+          if (notice) {
+            legendText.textContent = notice
+            legend.classList.remove('hidden')
+          } else {
+            legend.classList.add('hidden')
+          }
+
+          if (detailAvailable && locations.length > 0) {
+            geoWrap.classList.remove('hidden')
+            geoEl.innerHTML = locations.map(function (item) {
+              var count = Math.max(0, Number(item.downloads) || 0)
+              return '<span class="geo-chip">' + escapeHtml(formatLocation(item.country, item.region, item.city)) +
+                '<b>' + escapeHtml(formatCount(count)) + ' 次</b></span>'
+            }).join('')
+          } else {
+            geoWrap.classList.add('hidden')
+          }
+
+          if (!detailAvailable) {
+            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="4">下载明细暂时不可用；累计次数仍可正常查看。</td></tr>'
+            return
+          }
+          if (events.length === 0) {
+            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="4">暂无下载明细。历史累计只有总数；升级后的下一次下载将在这里显示时间、版本与地点。</td></tr>'
+            return
+          }
+          rowsEl.innerHTML = events.map(function (ev, index) {
+            var unknown = !ev.country && !ev.region && !ev.city
+            var place = formatLocation(ev.country, ev.region, ev.city)
+            return '<tr' + (index === 0 ? ' class="is-latest"' : '') + '>' +
+              '<td class="time"><time datetime="' + escapeHtml(ev.at || '') + '">' + escapeHtml(formatDateTime(ev.at) || '—') + '</time></td>' +
+              '<td class="ver">' + escapeHtml(ev.tag || '—') + '</td>' +
+              '<td class="file" title="' + escapeHtml(ev.name || '') + '">' + escapeHtml(ev.name || '—') + '</td>' +
+              '<td class="place' + (unknown ? ' unknown' : '') + '">' + escapeHtml(place) + '</td>' +
+            '</tr>'
+          }).join('')
         }
 
         var assetPatterns = {
@@ -456,19 +676,30 @@
             renderHistory([])
           })
 
-        fetch(DOWNLOAD_STATS_API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
-          .then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status)
-            return res.json()
-          })
-          .then(function (data) {
-            applyStats(data)
-            if (releasesData.length > 0) renderHistory(releasesData)
-          })
-          .catch(function () {
-            applyStats({ available: false })
-            if (releasesData.length > 0) renderHistory(releasesData)
-          })
+        var statsLoading = false
+        function loadDownloadStats() {
+          if (statsLoading) return
+          statsLoading = true
+          fetch(DOWNLOAD_STATS_API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+            .then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status)
+              return res.json()
+            })
+            .then(function (data) {
+              applyStats(data)
+            })
+            .catch(function () {
+              applyStats({ available: false })
+            })
+            .then(function () {
+              statsLoading = false
+              if (releasesData.length > 0) renderHistory(releasesData)
+            })
+        }
+        loadDownloadStats()
+        window.setInterval(function () {
+          if (!document.hidden) loadDownloadStats()
+        }, 60000)
       })()
     </script>
   </body>
