@@ -134,7 +134,7 @@
       .geo-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 27px; padding: 3px 8px 3px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: #47527a; font-size: 10.5px; }
       .geo-chip b { padding: 1px 5px; border-radius: 5px; background: var(--green-soft); color: #167a5b; font: 650 9.5px/1.45 var(--mono); font-weight: 650; white-space: nowrap; }
       .activity-table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-      .activity-table { width: 100%; min-width: 650px; border-collapse: collapse; font-size: 10.5px; }
+      .activity-table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 10.5px; }
       .activity-table th { padding: 9px 11px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); background: var(--paper); color: var(--muted); font-size: 9.5px; font-weight: 600; letter-spacing: .2px; }
       .activity-table td { padding: 9px 11px; vertical-align: middle; border-top: 1px solid #edf0f9; color: #47527a; line-height: 1.55; }
       .activity-table tbody tr:first-child td { border-top: 0; }
@@ -142,6 +142,8 @@
       .activity-table tbody tr.is-latest td { background: #f8fdfb; }
       .activity-table tbody tr.is-latest:hover td { background: #f3fbf8; }
       .activity-table td.time { font-family: var(--mono); font-size: 10px; color: #2d3a61; white-space: nowrap; }
+      .activity-table td.user { color: var(--text); font-weight: 650; white-space: nowrap; }
+      .activity-table td.user.unknown { color: var(--muted-2); font-weight: 400; }
       .activity-table td.ver { font-family: var(--mono); font-weight: 700; color: var(--text); white-space: nowrap; }
       .activity-table td.file { max-width: 330px; color: #4b587b; font-family: var(--mono); font-size: 9.5px; overflow-wrap: anywhere; }
       .activity-table td.place { color: #3f4e73; white-space: nowrap; }
@@ -199,7 +201,7 @@
     </style>
   </head>
   <body>
-    <div class="wrap">
+    <div class="wrap hidden" id="pageContent">
       <div class="top">
         <div class="brand">
           <img src="dawnstack-64.png" alt="Dawnstack" />
@@ -340,15 +342,15 @@
         <div class="activity-table-wrap">
           <table class="activity-table">
             <thead>
-              <tr><th>下载时间（北京时间）</th><th>版本</th><th>安装包</th><th>下载地点</th></tr>
+              <tr><th>下载时间（北京时间）</th><th>下载用户</th><th>版本</th><th>安装包</th><th>下载地点</th></tr>
             </thead>
             <tbody id="activityRows">
-              <tr><td class="activity-empty" colspan="4">正在读取下载动态…</td></tr>
+              <tr><td class="activity-empty" colspan="5">正在读取下载动态…</td></tr>
             </tbody>
           </table>
         </div>
         <div class="activity-foot">
-          仅统计通过本站下载的完整安装包（GET、无 Range、上游 200）；续传、校验文件与非安装包不计。地点来自 Cloudflare 边缘网络的粗略定位，可能与实际所在城市存在偏差。逐条明细自本次更新上线起记录，此前的历史累计只有总数，无法补录时间与地点。
+          仅统计通过本站下载的完整安装包（GET、无 Range、上游 200）；续传、校验文件与非安装包不计。地点来自 Cloudflare 边缘网络的粗略定位，可能与实际所在城市存在偏差。下载动态公开展示注册用户名（不显示邮箱）；此前的历史匿名下载与汇总数据无法补录用户名或地点。
         </div>
       </section>
 
@@ -396,13 +398,13 @@
           <button type="button" id="authTabRegister" role="tab" aria-selected="false">注册新账号</button>
         </div>
         <form id="authForm" novalidate>
-          <label class="auth-field hidden" id="authNicknameField"><span>昵称</span><input id="authNickname" name="nickname" maxlength="32" autocomplete="nickname" placeholder="例如：小艾"></label>
+          <label class="auth-field hidden" id="authNicknameField"><span>用户名</span><input id="authNickname" name="nickname" maxlength="32" autocomplete="username" placeholder="例如：小艾"></label>
           <label class="auth-field"><span>邮箱</span><input id="authEmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com"></label>
           <label class="auth-field"><span>密码</span><input id="authPassword" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="至少 8 位"></label>
           <div class="auth-error hidden" id="authError" role="alert"></div>
           <button type="submit" class="auth-submit" id="authSubmit">登录并下载</button>
         </form>
-        <p class="auth-foot">账号仅用于下载站下载授权与下载统计。密码经加盐 PBKDF2 派生后保存，不保存明文。</p>
+        <p class="auth-foot">该用户名和密码同时作为安装 Dawnstack 后的客户端登录账号（也可用注册邮箱登录）。密码经加盐 PBKDF2 派生后保存，不保存明文。</p>
       </div>
     </div>
 
@@ -425,6 +427,8 @@
         var authMode = 'login'
         var pendingDownload = ''
         var authBusy = false
+        var siteDataLoaded = false
+        var pageContentEl = document.getElementById('pageContent')
 
         document.getElementById('year').textContent = new Date().getFullYear()
 
@@ -558,7 +562,7 @@
             trackedEl.textContent = '—'
             legend.classList.add('hidden')
             geoWrap.classList.add('hidden')
-            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="4">下载动态暂时不可用，请稍后刷新重试。</td></tr>'
+            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="5">下载动态暂时不可用，请稍后刷新重试。</td></tr>'
             return
           }
           var total = Math.max(0, Number(data.total) || 0)
@@ -598,11 +602,11 @@
           }
 
           if (!detailAvailable) {
-            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="4">下载明细暂时不可用；累计次数仍可正常查看。</td></tr>'
+            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="5">下载明细暂时不可用；累计次数仍可正常查看。</td></tr>'
             return
           }
           if (events.length === 0) {
-            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="4">暂无下载明细。历史累计只有总数；升级后的下一次下载将在这里显示时间、版本与地点。</td></tr>'
+            rowsEl.innerHTML = '<tr><td class="activity-empty" colspan="5">暂无下载明细。历史累计只有总数；升级后的下一次下载将在这里显示用户名、时间、版本与地点。</td></tr>'
             return
           }
           rowsEl.innerHTML = events.map(function (ev, index) {
@@ -610,6 +614,7 @@
             var place = formatLocation(ev.country, ev.region, ev.city)
             return '<tr' + (index === 0 ? ' class="is-latest"' : '') + '>' +
               '<td class="time"><time datetime="' + escapeHtml(ev.at || '') + '">' + escapeHtml(formatDateTime(ev.at) || '—') + '</time></td>' +
+              '<td class="user' + (ev.userName ? '' : ' unknown') + '">' + escapeHtml(ev.userName || '匿名用户') + '</td>' +
               '<td class="ver">' + escapeHtml(ev.tag || '—') + '</td>' +
               '<td class="file" title="' + escapeHtml(ev.name || '') + '">' + escapeHtml(ev.name || '—') + '</td>' +
               '<td class="place' + (unknown ? ' unknown' : '') + '">' + escapeHtml(place) + '</td>' +
@@ -718,7 +723,7 @@
           try {
             var u = new URL(String(value), location.origin)
             if (u.origin !== SITE && u.origin !== location.origin) return ''
-            if (/^\/dl\//.test(u.pathname) || /^\/manual\/.*\.pdf$/i.test(u.pathname)) return u.pathname + u.search
+            if (/^\/dl\//.test(u.pathname) || u.pathname.indexOf('/manual/') === 0) return u.pathname + u.search
           } catch (e) {}
           return ''
         }
@@ -739,7 +744,7 @@
 
         function openAuth(mode, message) {
           setAuthMode(mode || 'login')
-          document.getElementById('authSubtitle').textContent = message || '登录 Dawnstack 下载站账号后即可下载官方安装包与操作手册。'
+          document.getElementById('authSubtitle').textContent = message || '请先注册并登录 Dawnstack 下载站账号，登录后才能查看下载信息和下载。'
           document.getElementById('authBackdrop').classList.remove('hidden')
           document.body.style.overflow = 'hidden'
           setTimeout(function () {
@@ -766,7 +771,12 @@
             document.getElementById('accountLogoutBtn').onclick = function () {
               fetch(SITE + '/api/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } }).catch(function () {})
               currentUser = null
+              release = null
+              assets = []
+              releasesData = []
+              pageContentEl.classList.add('hidden')
               renderAccount()
+              openAuth('login', '已退出登录。请重新登录后查看下载信息和下载。')
             }
           } else {
             area.innerHTML = '<button type="button" class="account-login" id="accountLoginBtn">注册 / 登录</button>'
@@ -789,7 +799,7 @@
           var password = document.getElementById('authPassword').value
           var nickname = document.getElementById('authNickname').value.trim()
           if (!email || !password) return authFailure('请输入邮箱和密码。')
-          if (authMode === 'register' && !nickname) return authFailure('请填写昵称。')
+          if (authMode === 'register' && !nickname) return authFailure('请填写用户名。')
           var payload = authMode === 'register' ? { email: email, nickname: nickname, password: password } : { email: email, password: password }
           authBusy = true
           var submit = document.getElementById('authSubmit')
@@ -817,6 +827,7 @@
               document.getElementById('authPassword').value = ''
               closeAuth()
               renderAccount()
+              if (currentUser) ensureSiteDataLoaded()
               var next = pendingDownload
               pendingDownload = ''
               if (next) window.location.href = next
@@ -849,7 +860,7 @@
             if (!link) return
             var target
             try { target = new URL(link.getAttribute('href'), location.href) } catch (e) { return }
-            if (target.pathname.indexOf('/dl/') !== 0 && !/^\/manual\/.*\.pdf$/i.test(target.pathname)) return
+            if (target.pathname.indexOf('/dl/') !== 0 && target.pathname.indexOf('/manual/') !== 0) return
             event.preventDefault()
             pendingDownload = target.pathname + target.search
             openAuth('login', '登录后即可开始下载；还没有账号可切换到「注册新账号」。')
@@ -857,12 +868,17 @@
           true
         )
 
+        function ensureSiteDataLoaded() {
+          if (siteDataLoaded || !currentUser) return
+          siteDataLoaded = true
+          loadSiteData()
+        }
+
         function loadAuth() {
           return fetch(SITE + '/api/auth/me', { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' })
             .then(function (res) { return res.ok ? res.json() : null })
             .then(function (data) {
               currentUser = data && data.authenticated ? data.user : null
-              renderAccount()
               var q = new URLSearchParams(location.search)
               if (q.get('login') === '1') {
                 pendingDownload = safeNext(q.get('next') || '') || pendingDownload
@@ -870,15 +886,27 @@
                   var go = pendingDownload
                   pendingDownload = ''
                   window.location.href = go
-                } else openAuth('login', '请先登录后再下载。')
+                  return
+                }
+              }
+              renderAccount()
+              if (currentUser) {
+                pageContentEl.classList.remove('hidden')
+                ensureSiteDataLoaded()
+              } else {
+                pageContentEl.classList.add('hidden')
+                openAuth('login', q.get('login') === '1' ? '请先登录后再下载。' : '请先注册并登录。登录后才能查看下载站全部信息和下载安装包。')
               }
             })
             .catch(function () {
               currentUser = null
+              pageContentEl.classList.add('hidden')
               renderAccount()
+              openAuth('login', '登录状态校验失败，请登录后查看下载信息。')
             })
         }
 
+        function loadSiteData() {
         fetch(API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
           .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status)
@@ -908,6 +936,7 @@
             renderHistory([])
           })
 
+        }
         var statsLoading = false
         function loadDownloadStats() {
           if (statsLoading) return
@@ -928,10 +957,9 @@
               if (releasesData.length > 0) renderHistory(releasesData)
             })
         }
-        loadDownloadStats()
         loadAuth()
         window.setInterval(function () {
-          if (!document.hidden) loadDownloadStats()
+          if (!document.hidden && currentUser) loadDownloadStats()
         }, 60000)
       })()
     </script>
