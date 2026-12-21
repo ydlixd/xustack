@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>下载 · 旭栈 Dawnstack</title>
+    <title>下载 · Dawnstack</title>
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="旭栈 Dawnstack 官方下载页：自动识别你的系统，提供 Windows、macOS、Linux 安装包与 SHA-256 校验信息。" />
+    <meta name="description" content="Dawnstack 官方下载页：自动识别你的系统，提供 Windows、macOS、Linux 安装包与 SHA-256 校验信息。" />
     <style>
       :root {
         --ink: #0b1026;
@@ -119,9 +119,9 @@
     <div class="wrap">
       <div class="top">
         <div class="brand">
-          <img src="dawnstack-64.png" alt="旭栈 Dawnstack" />
+          <img src="dawnstack-64.png" alt="Dawnstack" />
           <div>
-            <b>旭栈 · Dawnstack</b>
+            <b>Dawnstack</b>
             <span>官方下载 · 正品溯源</span>
           </div>
         </div>
@@ -133,7 +133,7 @@
       </div>
 
       <section class="hero">
-        <h1>下载旭栈 · Dawnstack</h1>
+        <h1>下载 Dawnstack</h1>
         <p>
           请从本页或官方 Release 下载安装包。页面会自动识别你的系统并高亮对应按钮；安装包内置正品溯源清单，
           可在客户端「关于」页查看防伪溯源码，并在官网验证页核对。
@@ -203,7 +203,7 @@
 
         <div class="links">
           <a id="shaLink" href="#" target="_blank" rel="noopener">SHA256SUMS</a>
-          <a href="manual/dawnstack-manual-v1.3.6.pdf">操作手册 PDF</a>
+          <a href="manual/dawnstack-manual-v1.3.9.pdf">操作手册 PDF</a>
           <a href="#history">历史版本与更新记录</a>
           <a href="https://xustack-download.pages.dev/verify/">正品验证页</a>
         </div>
@@ -211,12 +211,12 @@
 
       <section class="manual-card" id="manual">
         <div class="manual-info">
-          <span class="manual-kicker">USER MANUAL · V1.3.6</span>
-          <h2>旭栈 · Dawnstack 用户操作手册</h2>
-          <p>覆盖下载安装、20 个预置引擎与推荐模型（本机网关免登录）、会话与运行模式、工作流编排、知识库、自动更新、本地发布与常见问题，共 26 页。</p>
+          <span class="manual-kicker">USER MANUAL · V1.3.9</span>
+          <h2>Dawnstack 用户操作手册</h2>
+          <p>覆盖下载安装、20 个预置引擎与推荐模型、会话与消息复制、汇智厅研发岗位群聊（图片与附件、收藏、删除）、工作流编排、知识库、自动更新与正品溯源、独立 Release Console 与常见问题。</p>
         </div>
         <div class="manual-actions">
-          <a class="manual-btn primary" href="manual/dawnstack-manual-v1.3.6.pdf" download>下载操作手册 PDF</a>
+          <a class="manual-btn primary" href="manual/dawnstack-manual-v1.3.9.pdf" download>下载操作手册 PDF</a>
           <a class="manual-btn" href="manual/">在线阅读</a>
         </div>
       </section>
@@ -234,7 +234,7 @@
       </div>
 
       <div class="foot">
-        © <span id="year"></span> 旭栈 · Dawnstack 产品团队<br />
+        © <span id="year"></span> Dawnstack 产品团队<br />
         官网：<a href="https://xustack-download.pages.dev/">xustack-download.pages.dev</a>（Cloudflare 加速下载）<br />
         下载数据来自官方发布记录；下载次数仅按版本与安装包汇总，页面不收集个人身份信息。
       </div>
@@ -243,7 +243,7 @@
     <script>
       (function () {
         // 官方 Cloudflare 站点使用同源 API；旧 GitHub Pages 镜像也指向官方接口，不再直连 GitHub
-        var SITE = /(^|\.)dawnstack-download\.pages\.dev$/i.test(location.hostname)
+        var SITE = /(^|\.)xustack-download\.pages\.dev$/i.test(location.hostname)
           ? location.origin
           : 'https://xustack-download.pages.dev'
         var API = SITE + '/api/latest'
