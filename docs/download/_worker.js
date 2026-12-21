@@ -363,7 +363,9 @@ function publicDownloadEvent(row) {
     name,
     country: /^[A-Z0-9]{2}$/.test(country) ? country : '',
     region: cleanCfText(row && row.region, 80),
-    city: cleanCfText(row && row.city, 80)
+    city: cleanCfText(row && row.city, 80),
+    // 下载动态公开展示注册用户名（昵称）；邮箱、用户 ID 与密码信息绝不进入公开接口。
+    userName: cleanCfText(row && row.user_name, 32)
   }
 }
 
@@ -375,7 +377,7 @@ async function readDownloadDetails(db) {
   try {
     const eventsResult = await db
       .prepare(
-        'SELECT tag, name, downloaded_at, country, region, city FROM download_events ' +
+        'SELECT tag, name, downloaded_at, country, region, city, user_name FROM download_events ' +
           'ORDER BY downloaded_at DESC, id DESC LIMIT ' + DOWNLOAD_EVENT_LIMIT
       )
       .all()
@@ -589,7 +591,7 @@ function validateRegistration(body) {
   const nickname = String((body && body.nickname) || '').trim()
   const password = String((body && body.password) || '')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { error: '请输入有效的邮箱地址' }
-  if (nickname.length < 1 || nickname.length > 32 || /[\r\n\t]/.test(nickname)) return { error: '昵称长度需为 1–32 个字符，且不能包含控制字符' }
+  if (nickname.length < 1 || nickname.length > 32 || /[\r\n\t]/.test(nickname)) return { error: '用户名长度需为 1–32 个字符，且不能包含控制字符' }
   if (password.length < 8 || password.length > 128) return { error: '密码长度需为 8–128 位' }
   return { email, nickname, password }
 }
@@ -619,9 +621,13 @@ async function handleAuth(request, env, url) {
       const body = await readJsonBody(request)
       const valid = validateRegistration(body)
       if (valid.error) return apiJson({ ok: false, error: valid.error }, 400)
-      const existing = await db.prepare('SELECT id FROM download_users WHERE email = ? LIMIT 1').bind(valid.email).all()
+      const existing = await db
+        .prepare('SELECT id, email, nickname FROM download_users WHERE email = ? OR lower(nickname) = lower(?) LIMIT 1')
+        .bind(valid.email, valid.nickname)
+        .all()
       if (Array.isArray(existing && existing.results) && existing.results.length > 0) {
-        return apiJson({ ok: false, error: '该邮箱已注册，请直接登录' }, 409)
+        const emailConflict = existing.results.some((row) => String(row.email || '').toLowerCase() === valid.email)
+        return apiJson({ ok: false, error: emailConflict ? '该邮箱已注册，请直接登录' : '该用户名已被使用，请更换一个用户名' }, 409)
       }
       const salt = bytesToBase64Url(randomBytes(16))
       const passwordHash = await derivePassword(valid.password, salt, PASSWORD_ITERATIONS)
@@ -635,7 +641,7 @@ async function handleAuth(request, env, url) {
           .bind(id, valid.email, valid.nickname, passwordHash, salt, PASSWORD_ITERATIONS, now, now)
           .run()
       } catch (e) {
-        if (/unique|constraint/i.test(e instanceof Error ? e.message : String(e))) return apiJson({ ok: false, error: '该邮箱已注册，请直接登录' }, 409)
+        if (/unique|constraint/i.test(e instanceof Error ? e.message : String(e))) return apiJson({ ok: false, error: '该邮箱或用户名已注册，请直接登录或更换用户名' }, 409)
         throw e
       }
       const session = await createSession(env, id)
@@ -646,14 +652,14 @@ async function handleAuth(request, env, url) {
     if (path === '/api/auth/login') {
       if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
       const body = await readJsonBody(request)
-      const email = String((body && body.email) || '').trim().toLowerCase()
+      const email = String((body && (body.identifier || body.email)) || '').trim()
       const password = String((body && body.password) || '')
       if (!email || !password) return apiJson({ ok: false, error: '请输入邮箱和密码' }, 400)
       const result = await db
         .prepare(
-          'SELECT id, email, nickname, password_hash, password_salt, password_iterations, created_at, last_login_at FROM download_users WHERE email = ? LIMIT 1'
+          'SELECT id, email, nickname, password_hash, password_salt, password_iterations, created_at, last_login_at FROM download_users WHERE lower(email) = lower(?) OR lower(nickname) = lower(?) LIMIT 1'
         )
-        .bind(email)
+        .bind(email, email)
         .all()
       const rows = Array.isArray(result && result.results) ? result.results : []
       const row = rows[0]
@@ -664,6 +670,31 @@ async function handleAuth(request, env, url) {
       await db.prepare('UPDATE download_users SET last_login_at = ? WHERE id = ?').bind(now, row.id).run()
       const session = await createSession(env, String(row.id))
       return apiJson({ ok: true, user: { ...publicAuthUser(row), lastLoginAt: now } }, 200, { 'Set-Cookie': session.header })
+    }
+    if (path === '/api/auth/client-verify') {
+      if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      const body = await readJsonBody(request)
+      const identifier = String((body && (body.identifier || body.email)) || '').trim()
+      const password = String((body && body.password) || '')
+      if (!identifier || !password) return apiJson({ ok: false, error: '请输入用户名和密码' }, 400)
+      const result = await db
+        .prepare(
+          'SELECT id, email, nickname, password_hash, password_salt, password_iterations, created_at, last_login_at FROM download_users WHERE lower(email) = lower(?) OR lower(nickname) = lower(?) LIMIT 1'
+        )
+        .bind(identifier, identifier)
+        .all()
+      const rows = Array.isArray(result && result.results) ? result.results : []
+      const row = rows[0]
+      const expected = row ? String(row.password_hash || '') : 'invalid-hash-placeholder'
+      const actual = await derivePassword(password, row ? String(row.password_salt || '') : 'invalid-salt', row ? Number(row.password_iterations) : PASSWORD_ITERATIONS)
+      if (!row || !timingSafeEqual(actual, expected)) return apiJson({ ok: false, error: '用户名或密码不正确' }, 401)
+      const now = new Date().toISOString()
+      // 客户端验证不创建浏览器下载会话；只更新最近登录时间并返回展示名称。
+      await db.prepare('UPDATE download_users SET last_login_at = ? WHERE id = ?').bind(now, row.id).run()
+      return apiJson({
+        ok: true,
+        user: { id: String(row.id), email: String(row.email), nickname: String(row.nickname), username: String(row.nickname), displayName: String(row.nickname), lastLoginAt: now }
+      })
     }
     return apiJson({ ok: false, error: 'Not Found' }, 404)
   } catch (e) {
@@ -744,9 +775,15 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const token = typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN : ''
+    const requireLogin = String(env.DOWNLOAD_REQUIRE_LOGIN ?? '1') !== '0'
 
     if (url.pathname.startsWith('/api/auth/')) return handleAuth(request, env, url)
     if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url)
+    // 下载站的所有版本、安装包、下载统计信息只对已注册并登录的用户开放。
+    if (requireLogin && ['/api/latest', '/api/releases', '/api/release-status', '/api/download-stats'].includes(url.pathname)) {
+      const viewer = await getSessionUser(request, env)
+      if (!viewer) return apiJson({ ok: false, code: 'AUTH_REQUIRED', error: '请先注册并登录后查看下载信息' }, 401)
+    }
 
     if (url.pathname === '/api/latest') {
       if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse('Method Not Allowed', 405)
@@ -789,7 +826,7 @@ export default {
       }
     }
 
-    const isProtectedDownload = url.pathname.startsWith('/dl/') || /^\/manual\/.*\.pdf$/i.test(url.pathname)
+    const isProtectedDownload = url.pathname.startsWith('/dl/') || url.pathname.startsWith('/manual/')
     if (!isProtectedDownload) {
       return env.ASSETS.fetch(request)
     }
@@ -800,7 +837,7 @@ export default {
 
     // 官方下载站强制先注册并登录：未登录访问下载文件或 PDF 时跳回首页弹出登录 / 注册。
     let downloadUser = null
-    if (String(env.DOWNLOAD_REQUIRE_LOGIN ?? '1') !== '0') {
+    if (requireLogin) {
       downloadUser = await getSessionUser(request, env)
       if (!downloadUser) {
         const next = url.pathname + url.search
