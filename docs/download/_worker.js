@@ -776,13 +776,255 @@ function adminAuthorized(request, env) {
   return timingSafeEqual(supplied, expected)
 }
 
+/* ---------------------------------------------------------------------------
+ * 下载站留言：登录用户提交留言、查看自己的留言与官方回复；
+ * Release Console 通过 Bearer 管理令牌查看全部留言并回复。
+ * 留言只保存账号快照（ID / 昵称 / 邮箱）与正文、回复，不保存 IP 或设备标识。
+ * ------------------------------------------------------------------------- */
+
+const MESSAGE_MAX_LENGTH = 1000
+const REPLY_MAX_LENGTH = 2000
+const MESSAGE_LIST_LIMIT = 100
+const MESSAGE_RATE_WINDOW_MS = 60 * 1000
+const MESSAGE_RATE_LIMIT = 5
+const REPLY_AUTHOR = 'Dawnstack 产品团队'
+const MESSAGE_SELECT_COLUMNS =
+  'id, user_id, user_email, user_name, kind, content, status, created_at, updated_at, reply_content, replied_at, replied_by, hidden_at, hidden_by'
+
+function cleanMessageText(value, maxLength, label) {
+  const text = String(value == null ? '' : value)
+    .replace(/\r\n?/g, '\n')
+    // 仅保留换行与制表符，其余控制字符不作为留言内容存储。
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  const length = Array.from(text).length
+  if (length === 0) return { error: `请输入${label}内容` }
+  if (length > maxLength) return { error: `${label}内容不能超过 ${maxLength} 个字符` }
+  return { text }
+}
+
+function publicMessage(row, includeUser) {
+  const replyText = String((row && row.reply_content) || '')
+  const replied = !!(row && (row.status === 'replied' || replyText))
+  const kind = row && row.kind === 'admin' ? 'admin' : 'user'
+  const hiddenAt = String((row && row.hidden_at) || '')
+  const message = {
+    id: Number(row && row.id) || 0,
+    kind,
+    content: String((row && row.content) || ''),
+    createdAt: String((row && row.created_at) || ''),
+    updatedAt: String((row && (row.updated_at || row.created_at)) || ''),
+    // 屏蔽为软隐藏：后台保留原文与回复，下载门户的所有公开/个人留言查询都会排除它。
+    hidden: hiddenAt !== '',
+    status: kind === 'admin' ? 'published' : replied ? 'replied' : 'open',
+    reply: replyText
+      ? {
+          content: replyText,
+          repliedAt: String((row && row.replied_at) || ''),
+          repliedBy: String((row && row.replied_by) || REPLY_AUTHOR)
+        }
+      : null
+  }
+  if (includeUser) {
+    message.user = {
+      id: String((row && row.user_id) || ''),
+      nickname: String((row && row.user_name) || ''),
+      email: String((row && row.user_email) || '')
+    }
+    message.hiddenAt = hiddenAt
+    message.hiddenBy = hiddenAt ? String((row && row.hidden_by) || '') : ''
+  }
+  return message
+}
+
+async function handleMessages(request, env, url) {
+  const db = env && env.DOWNLOAD_STATS
+  if (!db || typeof db.prepare !== 'function') return apiJson({ ok: false, error: '留言服务暂时不可用，请稍后重试' }, 503)
+  const user = await getSessionUser(request, env)
+  if (!user) return apiJson({ ok: false, code: 'AUTH_REQUIRED', error: '请先登录后使用留言功能' }, 401)
+  if (url.pathname !== '/api/messages') return apiJson({ ok: false, error: 'Not Found' }, 404)
+  try {
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const listed = await db
+        .prepare(
+          'SELECT ' + MESSAGE_SELECT_COLUMNS + " FROM download_messages WHERE user_id = ? AND kind = 'user' AND hidden_at = '' ORDER BY created_at DESC, id DESC LIMIT " + MESSAGE_LIST_LIMIT
+        )
+        .bind(user.id)
+        .all()
+      const rows = Array.isArray(listed && listed.results) ? listed.results : []
+      const published = await db
+        .prepare(
+          'SELECT ' + MESSAGE_SELECT_COLUMNS + " FROM download_messages WHERE kind = 'admin' AND hidden_at = '' ORDER BY created_at DESC, id DESC LIMIT 50"
+        )
+        .all()
+      const publicRows = Array.isArray(published && published.results) ? published.results : []
+      return apiJson({
+        ok: true,
+        messages: rows.map((row) => publicMessage(row, false)),
+        publicMessages: publicRows.map((row) => publicMessage(row, false)),
+        total: rows.length,
+        generatedAt: new Date().toISOString()
+      })
+    }
+    if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+    const body = await readJsonBody(request)
+    const valid = cleanMessageText(body && body.content, MESSAGE_MAX_LENGTH, '留言')
+    if (valid.error) return apiJson({ ok: false, error: valid.error }, 400)
+    const now = new Date().toISOString()
+    const since = new Date(Date.now() - MESSAGE_RATE_WINDOW_MS).toISOString()
+    const recent = await db
+      .prepare('SELECT COUNT(*) AS total FROM download_messages WHERE user_id = ? AND created_at >= ?')
+      .bind(user.id, since)
+      .all()
+    const recentRows = Array.isArray(recent && recent.results) ? recent.results : []
+    if (Number(recentRows[0] && recentRows[0].total) >= MESSAGE_RATE_LIMIT) {
+      return apiJson({ ok: false, error: '留言提交过于频繁，请稍后再试' }, 429)
+    }
+    const inserted = await db
+      .prepare(
+        'INSERT INTO download_messages (user_id, user_email, user_name, content, kind, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      )
+      .bind(user.id, user.email || '', user.nickname || '', valid.text, 'user', 'open', now, now)
+      .run()
+    const id = Number(inserted && inserted.meta && inserted.meta.last_row_id) || 0
+    return apiJson(
+      {
+        ok: true,
+        message: { id, kind: 'user', content: valid.text, createdAt: now, updatedAt: now, hidden: false, status: 'open', reply: null }
+      },
+      201
+    )
+  } catch (e) {
+    console.warn('[download-messages] request failed:', e instanceof Error ? e.message : String(e))
+    return apiJson({ ok: false, error: '留言服务暂时不可用，请稍后重试' }, 503)
+  }
+}
+
 /** Release Console 专用管理接口：必须携带 Authorization: Bearer <DOWNLOAD_ADMIN_TOKEN>。 */
 async function handleAdmin(request, env, url) {
   const db = env && env.DOWNLOAD_STATS
   if (!adminAuthorized(request, env)) return apiJson({ ok: false, error: '未授权：管理凭据无效或未配置' }, 401, { 'WWW-Authenticate': 'Bearer' })
-  if (request.method !== 'GET' && request.method !== 'HEAD') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
   if (!db || typeof db.prepare !== 'function') return apiJson({ ok: false, error: '统计服务暂时不可用' }, 503)
   try {
+    const moderationMatch = /^\/api\/admin\/messages\/(\d+)\/moderation$/.exec(url.pathname)
+    if (moderationMatch) {
+      if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      const id = Number(moderationMatch[1])
+      if (!Number.isSafeInteger(id) || id <= 0) return apiJson({ ok: false, error: '无效的留言编号' }, 400)
+      const body = await readJsonBody(request)
+      if (!body || typeof body.hidden !== 'boolean') return apiJson({ ok: false, error: '请提供有效的屏蔽状态' }, 400)
+      const exists = await db.prepare('SELECT id, kind FROM download_messages WHERE id = ? LIMIT 1').bind(id).all()
+      const existsRows = Array.isArray(exists && exists.results) ? exists.results : []
+      if (!existsRows.length) return apiJson({ ok: false, error: '留言不存在或已被删除' }, 404)
+      const now = new Date().toISOString()
+      if (body.hidden) {
+        await db
+          .prepare('UPDATE download_messages SET hidden_at = ?, hidden_by = ?, updated_at = ? WHERE id = ?')
+          .bind(now, REPLY_AUTHOR, now, id)
+          .run()
+      } else {
+        await db
+          .prepare("UPDATE download_messages SET hidden_at = '', hidden_by = '', updated_at = ? WHERE id = ?")
+          .bind(now, id)
+          .run()
+      }
+      const updated = await db.prepare('SELECT ' + MESSAGE_SELECT_COLUMNS + ' FROM download_messages WHERE id = ? LIMIT 1').bind(id).all()
+      const updatedRows = Array.isArray(updated && updated.results) ? updated.results : []
+      return apiJson({ ok: true, message: publicMessage(updatedRows[0], true) })
+    }
+    const deleteMatch = /^\/api\/admin\/messages\/(\d+)$/.exec(url.pathname)
+    if (deleteMatch) {
+      if (request.method !== 'DELETE') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      const id = Number(deleteMatch[1])
+      if (!Number.isSafeInteger(id) || id <= 0) return apiJson({ ok: false, error: '无效的留言编号' }, 400)
+      const exists = await db.prepare('SELECT id, kind FROM download_messages WHERE id = ? LIMIT 1').bind(id).all()
+      const existsRows = Array.isArray(exists && exists.results) ? exists.results : []
+      if (!existsRows.length) return apiJson({ ok: false, error: '留言不存在或已被删除' }, 404)
+      await db.prepare('DELETE FROM download_messages WHERE id = ?').bind(id).run()
+      return apiJson({ ok: true, deletedId: id, deletedKind: existsRows[0].kind === 'admin' ? 'admin' : 'user' })
+    }
+    const replyMatch = /^\/api\/admin\/messages\/(\d+)\/reply$/.exec(url.pathname)
+    if (replyMatch) {
+      if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      const id = Number(replyMatch[1])
+      if (!Number.isSafeInteger(id) || id <= 0) return apiJson({ ok: false, error: '无效的留言编号' }, 400)
+      const body = await readJsonBody(request)
+      const valid = cleanMessageText(body && body.content, REPLY_MAX_LENGTH, '回复')
+      if (valid.error) return apiJson({ ok: false, error: valid.error }, 400)
+      const exists = await db.prepare('SELECT id, kind FROM download_messages WHERE id = ? LIMIT 1').bind(id).all()
+      const existsRows = Array.isArray(exists && exists.results) ? exists.results : []
+      if (!existsRows.length) return apiJson({ ok: false, error: '留言不存在或已被删除' }, 404)
+      if (existsRows[0].kind === 'admin') return apiJson({ ok: false, error: '公开留言不支持回复，请发布新的留言' }, 400)
+      const now = new Date().toISOString()
+      await db
+        .prepare(
+          'UPDATE download_messages SET reply_content = ?, replied_at = ?, replied_by = ?, status = ?, updated_at = ? WHERE id = ?'
+        )
+        .bind(valid.text, now, REPLY_AUTHOR, 'replied', now, id)
+        .run()
+      const updated = await db.prepare('SELECT ' + MESSAGE_SELECT_COLUMNS + ' FROM download_messages WHERE id = ? LIMIT 1').bind(id).all()
+      const updatedRows = Array.isArray(updated && updated.results) ? updated.results : []
+      return apiJson({ ok: true, message: publicMessage(updatedRows[0], true) })
+    }
+    if (url.pathname === '/api/admin/messages') {
+      if (request.method === 'GET' || request.method === 'HEAD') {
+        const listed = await db
+          .prepare(
+            'SELECT ' + MESSAGE_SELECT_COLUMNS + ' FROM download_messages ORDER BY created_at DESC, id DESC LIMIT 200'
+          )
+          .all()
+        const rows = Array.isArray(listed && listed.results) ? listed.results : []
+        const counted = await db
+          .prepare(
+            "SELECT COUNT(*) AS total, " +
+              "SUM(CASE WHEN kind = 'user' AND hidden_at = '' AND status = 'replied' THEN 1 ELSE 0 END) AS replied, " +
+              "SUM(CASE WHEN kind = 'user' AND hidden_at = '' AND status <> 'replied' THEN 1 ELSE 0 END) AS pending, " +
+              "SUM(CASE WHEN kind = 'user' THEN 1 ELSE 0 END) AS user_total, " +
+              "SUM(CASE WHEN kind = 'admin' AND hidden_at = '' THEN 1 ELSE 0 END) AS public_total, " +
+              "SUM(CASE WHEN hidden_at <> '' THEN 1 ELSE 0 END) AS hidden_total FROM download_messages"
+          )
+          .all()
+        const countRows = Array.isArray(counted && counted.results) ? counted.results : []
+        const total = Math.max(0, Number(countRows[0] && countRows[0].user_total) || 0)
+        const replied = Math.min(total, Math.max(0, Number(countRows[0] && countRows[0].replied) || 0))
+        const pending = Math.min(total - replied, Math.max(0, Number(countRows[0] && countRows[0].pending) || 0))
+        return apiJson({
+          ok: true,
+          messages: rows.map((row) => publicMessage(row, true)),
+          total,
+          pending,
+          replied,
+          publicCount: Math.max(0, Number(countRows[0] && countRows[0].public_total) || 0),
+          hiddenCount: Math.max(0, Number(countRows[0] && countRows[0].hidden_total) || 0),
+          generatedAt: new Date().toISOString()
+        })
+      }
+      if (request.method === 'POST') {
+        // 后台发布团队留言：所有登录下载门户的用户都能看到。
+        const body = await readJsonBody(request)
+        const valid = cleanMessageText(body && body.content, MESSAGE_MAX_LENGTH, '留言')
+        if (valid.error) return apiJson({ ok: false, error: valid.error }, 400)
+        const now = new Date().toISOString()
+        const inserted = await db
+          .prepare(
+            'INSERT INTO download_messages (user_id, user_email, user_name, content, kind, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+          )
+          .bind('admin', '', REPLY_AUTHOR, valid.text, 'admin', 'published', now, now)
+          .run()
+        const id = Number(inserted && inserted.meta && inserted.meta.last_row_id) || 0
+        return apiJson(
+          {
+            ok: true,
+            message: { id, kind: 'admin', content: valid.text, createdAt: now, updatedAt: now, hidden: false, status: 'published', reply: null }
+          },
+          201
+        )
+      }
+      return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+    }
+    if (url.pathname.startsWith('/api/admin/messages/')) return apiJson({ ok: false, error: 'Not Found' }, 404)
+    if (request.method !== 'GET' && request.method !== 'HEAD') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
     if (url.pathname === '/api/admin/downloads') {
       const listed = await db
         .prepare(
@@ -844,6 +1086,7 @@ export default {
 
     if (url.pathname.startsWith('/api/auth/')) return handleAuth(request, env, url)
     if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url)
+    if (url.pathname === '/api/messages') return handleMessages(request, env, url)
     // 下载站的所有版本、安装包、下载统计信息只对已注册并登录的用户开放。
     if (requireLogin && ['/api/latest', '/api/releases', '/api/release-status', '/api/download-stats'].includes(url.pathname)) {
       const viewer = await getSessionUser(request, env)
