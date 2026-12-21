@@ -2,15 +2,15 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <title>旭栈 · Dawnstack 用户操作手册 V1.3.6</title>
+  <title>Dawnstack 用户操作手册 V1.3.9</title>
   <link rel="stylesheet" href="manual.css" />
 </head>
 <body>
 <section class="cover">
   <div class="cover-top">
-    <div class="cover-logo"><img src="dawnstack-64.png" alt="旭栈 Dawnstack" /></div>
+    <div class="cover-logo"><img src="dawnstack-64.png" alt="Dawnstack" /></div>
     <div>
-      <div class="cover-brand-name">旭栈 · Dawnstack</div>
+      <div class="cover-brand-name">Dawnstack</div>
       <div class="cover-brand-sub">把多个 Agent，织进一个工作栈</div>
     </div>
   </div>
@@ -18,38 +18,40 @@
     <div class="cover-kicker">USER MANUAL</div>
     <div class="cover-title">用户操作手册</div>
     <div class="cover-title-en">DAWNSTACK DESKTOP CLIENT</div>
-    <div class="cover-desc">从下载安装、登录、选择引擎与模型，到会话、工作流、知识库、自动更新与本地发布，一册掌握旭栈桌面客户端的完整使用方法。</div>
+    <div class="cover-desc">从下载安装、登录、选择引擎与模型，到会话、工作流、知识库、自动更新与本地发布，一册掌握 Dawnstack 桌面客户端的完整使用方法。</div>
     <div class="cover-meta">
-      <div class="cover-meta-item"><small>适用客户端</small><b>v1.3.6</b></div>
-      <div class="cover-meta-item"><small>手册版本</small><b>V1.3.6</b></div>
-      <div class="cover-meta-item"><small>发布日期</small><b>2026-12-20</b></div>
+      <div class="cover-meta-item"><small>适用客户端</small><b>v1.3.9</b></div>
+      <div class="cover-meta-item"><small>手册版本</small><b>V1.3.9</b></div>
+      <div class="cover-meta-item"><small>发布日期</small><b>2026-12-21</b></div>
       <div class="cover-meta-item"><small>官方下载</small><b>xustack-download.pages.dev</b></div>
     </div>
   </div>
-  <div class="cover-foot"><span>旭栈 · Dawnstack 产品团队</span><span>QS-UM-001 · V1.3.6</span></div>
+  <div class="cover-foot"><span>Dawnstack 产品团队</span><span>DST-UM-001 · V1.3.9</span></div>
 </section>
 
 <section class="front">
   <h1 class="front-title">文档信息</h1>
-  <p class="front-sub">旭栈 · Dawnstack 用户操作手册 / QS-UM-001</p>
+  <p class="front-sub">Dawnstack 用户操作手册 / DST-UM-001</p>
   <table class="meta-table">
-    <tr><td>产品名称</td><td>旭栈 · Dawnstack 桌面客户端</td></tr>
-    <tr><td>适用版本</td><td>客户端 v1.3.6（Windows x64；macOS aarch64 发布能力已就绪）</td></tr>
-    <tr><td>文档版本</td><td>V1.3.6</td></tr>
-    <tr><td>发布日期</td><td>2026-12-20</td></tr>
+    <tr><td>产品名称</td><td>Dawnstack 多 Agent 协作桌面客户端</td></tr>
+    <tr><td>适用版本</td><td>客户端 v1.3.9（Windows x64；macOS aarch64 发布能力已就绪）</td></tr>
+    <tr><td>文档版本</td><td>V1.3.9</td></tr>
+    <tr><td>发布日期</td><td>2026-12-21</td></tr>
     <tr><td>官方下载页</td><td>https://xustack-download.pages.dev/</td></tr>
     <tr><td>正品验证页</td><td>https://xustack-download.pages.dev/verify/</td></tr>
-    <tr><td>适用读者</td><td>使用旭栈进行 AI 对话、代码分析修复、文档处理、工作流编排、知识管理、云端协作与本地发布的用户及管理员</td></tr>
+    <tr><td>适用读者</td><td>使用 Dawnstack 进行 AI 对话、代码分析修复、文档处理、多岗位群聊协作、工作流编排、知识管理、云端协作的用户及管理员，以及在本机使用独立 Release Console 的发布负责人</td></tr>
   </table>
   <h2>修订记录</h2>
   <table class="revision">
     <thead><tr><th style="width:12%">版本</th><th style="width:16%">日期</th><th style="width:18%">作者</th><th>主要变更</th></tr></thead>
     <tbody>
-      <tr><td>V1.3.6</td><td>2026-12-20</td><td>旭栈产品团队</td><td>同步客户端 v1.3.6：20 个预置引擎与推荐模型全面更新（Codex 预置 GPT-6.3 Astra、DeepSeek 预置 DeepSeek-V4.1-Flash-1214）、各 CLI 适配与登录/模型错误提示修复、发布版本页面暂停/继续/取消与重新登录续传、Windows + macOS 双平台全量与增量发布、下载页操作手册入口。</td></tr>
-      <tr><td>V1.1</td><td>2026-12-19</td><td>旭栈产品团队</td><td>早期版本：覆盖客户端 v1.0.9 的安装、登录、会话、工作流与云端协作功能。</td></tr>
+      <tr><td>V1.3.9</td><td>2026-12-21</td><td>Dawnstack 产品团队</td><td>同步 v1.3.9：品牌统一 Dawnstack；新增汇智厅研发岗位群聊、图片与附件、收藏置顶、删除讨论群；用户自己发送的消息可复制；异常安装包登录门禁；新增 v1.3.8 模型节点融合与统一设置页；发布能力迁至独立 Release Console；下载站增加下载次数统计。</td></tr>
+      <tr><td>V1.3.8</td><td>2026-12-21</td><td>Dawnstack 产品团队</td><td>模型节点融合自定义模型、设置页精简统一、自定义模型数量上限放宽、移除编排内置发布模板。</td></tr>
+      <tr><td>V1.3.9</td><td>2026-12-21</td><td>Dawnstack 产品团队</td><td>20 个预置引擎与推荐模型更新、CLI 适配与错误提示、发布暂停/继续/取消与续传、双平台发布资产。</td></tr>
+      <tr><td>V1.1</td><td>2026-12-19</td><td>Dawnstack 产品团队</td><td>早期版本：安装、登录、会话、工作流与云端协作。</td></tr>
     </tbody>
   </table>
-  <div class="callout"><b>说明</b>本手册按客户端 v1.3.6 的实际界面与功能编写，品牌统一为「旭栈 · Dawnstack」。部分历史目录与配置键可能沿用旧名称以保持升级兼容。</div>
+  <div class="callout"><b>说明</b>本手册按客户端 v1.3.9 的实际界面与功能编写，当前统一品牌为 Dawnstack。下载域名 xustack-download.pages.dev 为线上实际端点，继续保留。部分历史数据与旧版名称仅为升级兼容归档，不属于当前产品界面。</div>
 </section>
 
 <section class="front toc-front">
@@ -58,42 +60,46 @@
 </section>
 
 <h1 class="chapter" id="ch1"><span class="ch-no">01</span><span class="chapter-title">第1章　文档说明</span></h1>
-<p class="lead">本手册是旭栈 · Dawnstack v1.3.6 桌面客户端的正式用户操作文档，帮助用户完成下载安装、登录、选择引擎与模型、会话使用、工作流编排、知识库、自动更新与故障排查。</p>
+<p class="lead">本手册是Dawnstack v1.3.9 桌面客户端的正式用户操作文档，帮助用户完成下载安装、登录、选择引擎与模型、会话使用、工作流编排、知识库、自动更新与故障排查。</p>
 <h2 id="sec-1-1">1.1　内容范围</h2>
 <ul>
   <li><strong>基础使用</strong>：下载、安装、升级、卸载、登录、主界面导航、会话与消息。</li>
   <li><strong>引擎与模型</strong>：20 个预置引擎、推荐模型、运行模式、自定义大模型、环境检测与安装。</li>
   <li><strong>效率能力</strong>：工作流编排、知识库、统计分析、通知与导出。</li>
   <li><strong>协作与运维</strong>：云端协作、自动更新、日志诊断、正品溯源。</li>
-  <li><strong>本地专属</strong>：仅本地构建可用的「发布版本」页面与工作流发布节点。</li>
+  <li><strong>群聊协作</strong>：汇智厅研发岗位群聊、图片与附件、收藏置顶、删除讨论群。</li>
+  <li><strong>发布管理</strong>：独立 Dawnstack Release Console 本机工具（不随主产品分发）；主客户端不含发布页面。</li>
 </ul>
 <h2 id="sec-1-2">1.2　版本与兼容性</h2>
-<p>本手册适用于客户端 v1.3.6。客户端本地数据库在升级时自动执行结构迁移，历史会话、消息、工作流、知识库与设置会保留；旧版 <code>plan</code>（规划）模式自动兼容为「只读模式」。从 v1.3.5 及更早版本升级后，旧会话中已下线的预置模型 ID 会自动归一到当前推荐模型，无需手动重建会话。</p>
+<p>本手册适用于客户端 v1.3.9。客户端本地数据库在升级时自动执行结构迁移，v9 增加群聊收藏字段、v10 增加消息附件字段，历史会话、消息、工作流、知识库与设置会保留；旧版 <code>plan</code>（规划）模式自动兼容为「只读模式」。从 v1.3.5 及更早版本升级后，旧会话中已下线的预置模型 ID 会自动归一到当前推荐模型，无需手动重建会话。</p>
 <h2 id="sec-1-3">1.3　阅读约定</h2>
 <ul>
-  <li>界面名称使用「」标注，如「新建会话」「模型」「发布」。</li>
+  <li>界面名称使用「」标注，如「新建会话」「汇智」「模型」「发布」。</li>
   <li>路径、配置键与命令使用等宽字体，如 <code>%APPDATA%\dawnstack</code>。</li>
   <li>带有 <span class="pill">提示</span> 的内容为使用建议；带有 <span class="pill warn">注意</span> 的内容可能影响数据或发布结果，请重点阅读。</li>
 </ul>
 
 <h1 class="chapter" id="ch2"><span class="ch-no">02</span><span class="chapter-title">第2章　产品概览与快速上手</span></h1>
 <h2 id="sec-2-1">2.1　产品定位</h2>
-<p>旭栈 · Dawnstack 是一款面向研发、测试、运维与办公场景的多 Agent 协作桌面客户端。它把 Claude Code、Codex、Gemini CLI、通义千问、DeepSeek、Kimi 等主流智能体统一汇聚到一个桌面工作台，提供一致的会话管理、引擎与模型选择、执行过程可视化、工作流编排、知识库与结果沉淀能力。</p>
+<p>Dawnstack 是一款面向研发、测试、运维与办公场景的多 Agent 协作桌面客户端。它把 Claude Code、Codex、Gemini CLI、通义千问、DeepSeek、Kimi 等主流智能体统一汇聚到一个桌面工作台，提供一致的会话管理、引擎与模型选择、执行过程可视化、工作流编排、知识库与结果沉淀能力。</p>
 <div class="grid3">
   <div class="card"><span class="tag">多引擎</span><h3>20 个预置引擎</h3><p>每个引擎预置自己的主流模型与推荐默认，新建会话即用。</p></div>
   <div class="card"><span class="tag">可编排</span><h3>工作流</h3><p>把多个 Agent 节点串成自动化任务链，支持变量、取消与运行历史。</p></div>
   <div class="card"><span class="tag">可沉淀</span><h3>知识库与记录</h3><p>导入文档、检索引用、导出 Markdown，统计 Token 与引擎使用情况。</p></div>
 </div>
-<h2 id="sec-2-2">2.2　v1.3.6 主要更新</h2>
+<h2 id="sec-2-2">2.2　v1.3.8 / v1.3.9 主要更新</h2>
 <table>
   <thead><tr><th style="width:22%">类别</th><th>更新内容</th></tr></thead>
   <tbody>
-    <tr><td>预置模型</td><td>20 个预置引擎全部更新为当前主流模型：Codex 推荐 <strong>GPT-6.3 Astra</strong>，DeepSeek 推荐 <strong>DeepSeek-V4.1-Flash-1214</strong>，Gemini 推荐 Gemini 4 Carbon，Claude 推荐 Claude Sonnet 5.5，Kimi 推荐 Kimi K3.1 Pro，豆包推荐豆包 2.2 Turbo，文心快码推荐 ERNIE 5.5 Flash Preview 等。</td></tr>
-    <tr><td>CLI 适配</td><td>修复 Claude Code、Codex、Gemini、Qwen、Kimi、豆包、文心快码、Grok、MiniMax、Aider 等真实 CLI 的非交互参数、模型名映射与输出解析；支持第三方 OpenAI/Anthropic 兼容网关的模型与密钥沿用。</td></tr>
-    <tr><td>预置模型免登录</td><td>客户端自动探测本机 OpenAI 兼容模型网关；本机网关运行时，20 个预置引擎模型无需先登录各自 CLI 即可使用，网关不可用时回退到原 CLI 登录/API Key 流程。</td></tr>
-    <tr><td>错误提示</td><td>Node 升级警告、CLI 进度等 stderr 内容不再混入回答正文；未登录、模型不可用、缺少 API Key 等错误给出可操作的中文指引。</td></tr>
-    <tr><td>发布版本</td><td>发布页面支持暂停发布、继续发布、取消发布；应用退出或重新登录后未完成的发布任务自动续传；发布资产支持 Windows 与 macOS 双平台全量及各自增量包。</td></tr>
-    <tr><td>下载与手册</td><td>官方下载页新增最新版操作手册下载入口，并继续提供 Windows、macOS 安装包与 SHA-256 校验信息。</td></tr>
+    <tr><td>品牌</td><td>全量更新为 <strong>Dawnstack</strong>：窗口、登录页、安装包、文件名、界面文案与文档统一；核心数据目录调整为 <code>%APPDATA%\dawnstack</code>，保留历史数据迁移。</td></tr>
+    <tr><td>汇智厅</td><td>左侧新增「汇智」入口与汇智厅。新建讨论群按引擎能力预置 12 个产品研发岗位并默认全部入群；岗位作为成员名称，可增删岗位或给岗位切换引擎；支持圆桌 / 顺序发言、@ 指定岗位、总结本轮、停止发言。</td></tr>
+    <tr><td>图片与附件</td><td>群聊输入区可发送图片和普通附件，每条最多 6 个；发送前可预览 / 移除。发送后图片可点开灯箱放大并打开原文件；附件显示名称和大小，点击打开原文件；消息与附件重启后保留，附件路径会传给群内引擎。</td></tr>
+    <tr><td>收藏与删除</td><td>讨论群可收藏并置顶显示，取消收藏恢复按最近讨论排序，重启后状态保留；删除讨论群前二次确认，并清理该群成员、消息与共识，不影响其他群。发言 / 总结中暂不能删除。</td></tr>
+    <tr><td>会话与复制</td><td>自己发送的消息气泡下方新增「复制」按钮，可复制原始文本；助手消息复制、重新生成、分享、分支保持不变。</td></tr>
+    <tr><td>模型与设置</td><td>自定义模型与模型供应商融合到「模型」节点，支持新增、编辑、删除、启用停用、批量导入与连通性测试，数量上限放宽到 20 个以上；设置页精简为外观与界面、快捷键、通知与启动、日志与诊断四类。</td></tr>
+    <tr><td>登录安全</td><td>登录前校验安装包来源、签名与 app.asar 摘要。来源或完整性异常的安装包只显示「安装包校验异常」和「前往官网重新下载」，不提供登录表单；主进程也拒绝直接登录。</td></tr>
+    <tr><td>发布管理</td><td>主客户端不再包含发布页面与发布节点。发布使用独立本机工具 <strong>Dawnstack Release Console</strong>，支持版本识别、提交推送、CI 等待、资产校验、暂停 / 继续 / 取消与续传，不随主产品分发。</td></tr>
+    <tr><td>下载站</td><td>官方下载页新增累计下载次数：首页总次数、历史版本累计次数与各安装包次数；只统计通过官方下载站的完整安装包下载，不记录个人信息。</td></tr>
   </tbody>
 </table>
 <h2 id="sec-2-3">2.3　五分钟快速上手</h2>
@@ -103,6 +109,7 @@
   <li><strong>选择引擎与模型</strong>：点击「新建会话」，在 20 个预置引擎中选择一个；默认模型已按该引擎推荐配置，可在「模型」页单独调整。</li>
   <li><strong>开始对话</strong>：输入问题并发送。默认模式用于普通问答；需要读写代码时切换到「代码模式」。</li>
   <li><strong>查看过程与结果</strong>：展开执行摘要可查看思考、工具调用、耗时与 Token 用量；支持复制、重新生成、导出 Word / Markdown 与分享。</li>
+  <li><strong>多岗位协作</strong>：点击左侧「汇智」进入汇智厅，可直接使用示例讨论群，或点击「新建群聊」创建默认包含 12 个研发岗位的讨论群，发送文字、图片或附件。</li>
   <li><strong>保持更新</strong>：客户端登录时会自动检查更新；也可以在主菜单中手动「检查更新」。</li>
 </ol>
 
@@ -122,12 +129,12 @@
 <ol class="steps">
   <li>双击安装包启动安装向导，按提示选择安装目录（默认写入程序目录）。</li>
   <li>在「设置登录账号」页面填写本机登录用户名和密码；该账号用于登录本机客户端。</li>
-  <li>等待安装完成并启动「旭栈 Dawnstack」。首次启动会导入安装时设置的账号、初始化本地数据并检测预置引擎。</li>
+  <li>等待安装完成并启动「Dawnstack」。首次启动会导入安装时设置的账号、初始化本地数据并检测预置引擎。</li>
   <li>首次启动时如缺失引擎，客户端会自动解压随安装包内置的引擎包并写入路径，无需手工下载。</li>
 </ol>
 <h2 id="sec-3-3">3.3　macOS 安装</h2>
 <ol class="steps">
-  <li>打开下载的 <code>.dmg</code>，将「旭栈 Dawnstack」拖入「应用程序」文件夹；或解压 <code>.zip</code> 后移动应用。</li>
+  <li>打开下载的 <code>.dmg</code>，将「Dawnstack」拖入「应用程序」文件夹；或解压 <code>.zip</code> 后移动应用。</li>
   <li>首次打开若提示未签名或来自互联网，请在「系统设置 → 隐私与安全性」中确认打开来源；企业分发请使用 Developer ID 签名与公证版本。</li>
   <li>macOS 版本同样包含预置引擎解压与初始化流程；首次启动可能需要授予必要的文件访问权限。</li>
 </ol>
@@ -136,6 +143,7 @@
   <li><strong>自动更新</strong>：客户端登录时自动检查官方更新清单，发现新版本后下载增量包并校验 SHA-256 与 Ed25519 数字签名，校验通过后在退出时应用更新并自动重启。</li>
   <li><strong>手动升级</strong>：下载最新完整安装包覆盖安装即可，历史会话、设置、知识库与工作流数据会保留。</li>
   <li>若增量更新失败，客户端会提示下载完整安装包；已停止或校验失败的更新不会覆盖当前版本。</li>
+  <li><strong>安装包来源校验</strong>：登录前客户端会验签溯源清单并比对 app.asar 摘要；来源异常或完整性校验失败时禁止登录，请从官网重新下载正版安装包。</li>
 </ul>
 <h2 id="sec-3-5">3.5　卸载</h2>
 <p>Windows 可在「设置 → 应用」或安装目录的卸载程序中卸载；macOS 将应用从「应用程序」移到废纸篓即可。卸载默认不会删除用户数据目录；如需彻底清理，可在备份后手动删除 <code>%APPDATA%\dawnstack</code>（macOS 为用户数据目录下的 dawnstack 目录）。</p>
@@ -143,8 +151,9 @@
 <table class="compact">
   <thead><tr><th style="width:42%">路径</th><th>用途</th></tr></thead>
   <tbody>
-    <tr><td><code>%APPDATA%\dawnstack\config.json</code></td><td>客户端设置：主题、默认模型、各引擎自定义路径、自定义大模型等。</td></tr>
-    <tr><td><code>%APPDATA%\dawnstack\release-runs.json</code></td><td>本地构建的发布任务记录与续传上下文。</td></tr>
+    <tr><td><code>%APPDATA%\dawnstack\config.json</code></td><td>客户端设置：主题、背景、全局缩放、各引擎自定义路径、自定义大模型等。</td></tr>
+    <tr><td><code>%APPDATA%\dawnstack\data\dawnstack.db</code></td><td>SQLite 数据库：会话、消息、步骤、知识库、通知、群聊与附件引用。</td></tr>
+    <tr><td><code>%APPDATA%\Dawnstack Release Console\release-console\release-runs.json</code></td><td>独立发布管理客户端的本机任务记录与续传上下文（主客户端不包含）。</td></tr>
     <tr><td><code>C:\Program Files\Dawnstack\resources</code></td><td>常见默认安装资源目录（含 app.asar、engine-bundles 等）；实际以安装时选择为准。</td></tr>
     <tr><td><code>%APPDATA%\dawnstack\logs</code></td><td>客户端运行日志，可按保留天数自动清理。</td></tr>
     <tr><td><code>%APPDATA%\dawnstack\updates</code></td><td>下载与解压的增量更新暂存目录。</td></tr>
@@ -153,20 +162,21 @@
 
 <h1 class="chapter" id="ch4"><span class="ch-no">04</span><span class="chapter-title">第4章　登录与主界面</span></h1>
 <h2 id="sec-4-1">4.1　登录窗口</h2>
-<p>启动客户端后先显示独立登录窗口，展示旭栈品牌图标与「旭栈 · Dawnstack」名称。输入安装时设置的本机账号和密码登录；支持显示/隐藏密码与错误提示。测试环境可使用管理员提供的演示账号。登录成功后才创建主窗口。</p>
+<p>启动客户端后先显示 480×400 的独立无边框登录窗口：左侧为 64px Dawnstack 图标，右侧为品牌名「Dawnstack」与副标题「把多个 Agent，织进一个工作栈。」。输入安装时设置的本机账号和密码登录；支持显示/隐藏密码与错误提示。登录页不展示二维码、签名缩略图或版权验证弹窗，登录成功后才创建主窗口。</p>
+<div class="callout warn"><b>安装包校验异常</b>若当前安装包的溯源签名、版本或 app.asar 摘要校验不通过，登录窗口只显示「安装包校验异常」卡片和「前往官网重新下载」按钮，不显示账号密码输入框，也无法进入系统。请从官网重新下载正式安装包覆盖安装。</div>
 <h2 id="sec-4-2">4.2　主界面导航</h2>
 <table>
   <thead><tr><th style="width:18%">导航</th><th>主要用途</th></tr></thead>
   <tbody>
     <tr><td>会话</td><td>新建会话、搜索/筛选/分组、切换与分栏查看、消息收发、查看执行过程。</td></tr>
+    <tr><td>汇智</td><td>进入汇智厅：新建、收藏、删除讨论群；多个研发岗位围绕同一议题讨论，可发送图片、附件并查看共识。</td></tr>
     <tr><td>编排</td><td>创建与运行工作流，管理节点、变量、运行历史与共享产物。</td></tr>
-    <tr><td>发布</td><td><strong>仅本地构建可见</strong>：发布版本页面，准备版本、推送标签、跟踪 CI 构建并校验发布资产。</td></tr>
     <tr><td>统计</td><td>会话、消息、Token 用量、活跃引擎、模型排行与成本估算。</td></tr>
     <tr><td>知识库</td><td>导入文档、创建知识笔记、标签、全文检索与引用到对话。</td></tr>
     <tr><td>引擎</td><td>查看 20 个预置引擎的安装状态、路径与版本，执行环境检测、安装与协议探测。</td></tr>
-    <tr><td>模型</td><td>按引擎选择推荐模型或自定义默认模型，管理自定义大模型与协议配置。</td></tr>
+    <tr><td>模型</td><td>默认模型、自定义模型与模型供应商；支持自定义模型增删改、启停、批量导入、连通性测试和按引擎选择默认。</td></tr>
     <tr><td>记录</td><td>查看会话执行记录与工作流运行记录。</td></tr>
-    <tr><td>设置</td><td>外观、主题与背景、默认模型、快捷键、通知、更新清单、诊断与日志等。</td></tr>
+    <tr><td>设置（底部固定）</td><td>统一设置页：外观与界面（主题、背景、全局缩放）、快捷键、通知与启动、日志与诊断。模型、引擎、云端协作分别位于对应页面。</td></tr>
   </tbody>
 </table>
 <h2 id="sec-4-3">4.3　用户菜单与通知</h2>
@@ -174,6 +184,7 @@
   <li>左下角头像显示当前用户；点击可查看用户名、登录状态并「退出登录」。退出登录后返回登录窗口，本地数据保留。</li>
   <li>顶部通知中心显示任务完成、失败等消息，支持未读角标、单条/全部已读与系统通知。</li>
   <li>窗口右上角提供最小化、最大化与关闭按钮；关闭主窗口后重新打开客户端仍会回到登录窗口（或自动登录，若已开启并保存凭据）。</li>
+  <li>发布相关页面与节点不在主客户端中；需要在本机发起或查看发布任务时，请使用独立的 Dawnstack Release Console。</li>
 </ul>
 
 <h1 class="chapter" id="ch5"><span class="ch-no">05</span><span class="chapter-title">第5章　会话管理</span></h1>
@@ -208,7 +219,7 @@
 <table>
   <thead><tr><th style="width:18%">操作</th><th>说明</th></tr></thead>
   <tbody>
-    <tr><td>复制</td><td>复制消息正文或代码块内容（代码块带语言标签与一键复制）。</td></tr>
+    <tr><td>复制</td><td>助手回复可复制正文或代码块内容；用户自己发送的消息气泡下方也有「复制」按钮，点击复制原始文本并提示「已复制到剪贴板」。</td></tr>
     <tr><td>重新生成</td><td>基于当前上下文追加一条新回复，不覆盖原回复。</td></tr>
     <tr><td>分支</td><td>从该消息创建分支会话，独立继续对话。</td></tr>
     <tr><td>分享</td><td>支持复制内容、导出 Word / Markdown、分享到微信；微信分享会检测登录状态并引导转发。</td></tr>
@@ -219,7 +230,7 @@
 
 <h1 class="chapter" id="ch7"><span class="ch-no">07</span><span class="chapter-title">第7章　预置引擎、推荐模型与运行模式</span></h1>
 <h2 id="sec-7-1">7.1　20 个预置引擎与推荐模型</h2>
-<p>新建会话时，每个引擎会优先使用自己的推荐模型；全局自定义模型不会随意替换引擎预置。以下为 v1.3.6 的推荐默认（括号内为预置清单中的其他模型）：</p>
+<p>新建会话时，每个引擎会优先使用自己的推荐模型；全局自定义模型不会随意替换引擎预置。以下为 v1.3.9 的推荐默认（括号内为预置清单中的其他模型）：</p>
 <table class="compact">
   <thead><tr><th style="width:17%">引擎</th><th style="width:29%">推荐默认模型</th><th>其他预置模型 / 说明</th></tr></thead>
   <tbody>
@@ -280,7 +291,7 @@
 
 <h1 class="chapter" id="ch8"><span class="ch-no">08</span><span class="chapter-title">第8章　自定义大模型</span></h1>
 <h2 id="sec-8-1">8.1　功能说明</h2>
-<p>除预置引擎外，可在「设置 → 自定义大模型」添加自己的模型服务。自定义模型由客户端直接调用接口，不依赖本机 CLI；可指定适用的 Agent，未限定的模型可用于所有引擎的模型选择。</p>
+<p>除预置引擎外，可在「模型」节点管理自定义模型与模型供应商。自定义模型由客户端直接调用接口，不依赖本机 CLI，支持新增、编辑、删除、启用 / 停用与批量导入；每条配置可指定所属引擎（留空表示适用于全部引擎），模型数量支持 20 个以上。</p>
 <h2 id="sec-8-2">8.2　配置项</h2>
 <table>
   <thead><tr><th style="width:24%">配置项</th><th>说明</th></tr></thead>
@@ -296,9 +307,9 @@
 </table>
 <h2 id="sec-8-3">8.3　添加与连通性测试</h2>
 <ol class="steps">
-  <li>打开「设置 → 自定义大模型」，点击添加，填写名称、模型 ID、协议、Base URL 与 API Key。</li>
+  <li>打开「模型 → 自定义模型」，点击添加，填写名称、模型 ID、协议、Base URL 与 API Key。</li>
   <li>可先保存草稿，再点击「测试连通性」。客户端会发送最小请求，返回耗时、模型与响应预览或具体 HTTP/网络错误。</li>
-  <li>测试通过后保存；在「模型」页可为某个引擎选择该自定义模型作为默认，或在新建会话时直接选择。</li>
+  <li>测试通过后保存；可在「模型」页为某个引擎选择该自定义模型作为默认，或在新建会话时直接选择。自定义模型与 API Key 仅在本机保存，不会进入安装包或增量包。</li>
 </ol>
 <div class="callout warn"><b>安全提示</b>API Key 会通过系统安全存储加密落盘，并附带一份可移植加密备份以便随配置迁移到其他电脑；该备份只是混淆级保护，请妥善保管 <code>config.json</code>，不要发送给不可信对象。在共享电脑上请使用独立的系统账号。旧版明文密钥会在升级后自动迁移加密。</div>
 
@@ -321,7 +332,7 @@
 
 <h1 class="chapter" id="ch10"><span class="ch-no">10</span><span class="chapter-title">第10章　工作流编排</span></h1>
 <h2 id="sec-10-1">10.1　功能概览</h2>
-<p>工作流把多个 Agent 节点按顺序（或并行分组）串联，每个节点创建独立会话，可引用用户输入 <code>{{input}}</code> 与上一步输出 <code>{{prev}}</code>。内置模板包括「每日工作汇总」「方案评审（双 Agent）」等；本地构建可在节点编排中手动添加「发布版本节点」。节点进度实时推送到界面，运行历史持久化。</p>
+<p>工作流把多个 Agent 节点按顺序（或并行分组）串联，每个节点创建独立会话，可引用用户输入 <code>{{input}}</code> 与上一步输出 <code>{{prev}}</code>。内置模板包括「每日工作汇总」「方案评审（双 Agent）」等；v1.3.8 起移除内置正式发布模板，主客户端也不再提供发布版本节点，发布请使用独立 Release Console。节点进度实时推送到界面，运行历史持久化。</p>
 <h2 id="sec-10-2">10.2　创建与编辑工作流</h2>
 <ol class="steps">
   <li>打开左侧「编排」，点击新建工作流或选择模板。</li>
@@ -375,34 +386,38 @@
 <p>设置中可配置日志保留天数；支持一键导出脱敏诊断包（含脱敏日志、环境信息与统计信息），便于反馈问题时提供客户端版本、操作步骤与诊断包。</p>
 <h2 id="sec-13-4">13.4　正品溯源</h2>
 <p>客户端「关于」页展示客户端版本、防伪溯源码、构建日期、授权有效期与签名图片。可在正品验证页 <strong>https://xustack-download.pages.dev/verify/</strong> 输入或核对溯源码，确认签发记录与 app.asar 摘要一致。</p>
+<p>登录前客户端还会执行实测校验：Ed25519 验证 provenance.json 签名，并计算本机 app.asar 的 SHA-256 与清单比对。任一失败即判定「安装包来源异常」并禁止登录；授权有效期到期则另行提示授权失效。</p>
+<p>官方下载页展示累计下载次数：首页显示总次数，历史版本显示版本累计和各安装包的下载次数。统计仅覆盖通过官方下载站的完整安装包下载（GET 且无 Range、上游 200），不记录 IP、Cookie 等个人身份信息。</p>
 
-<h1 class="chapter" id="ch14"><span class="ch-no">14</span><span class="chapter-title">第14章　发布版本（仅本地构建）</span></h1>
-<div class="callout warn"><b>仅本地构建可用</b>本能力只编入 <code>npm run dev</code> 或 <code>npm run build:local</code> 的本地客户端；正式全量安装包与增量包在编译期剔除「发布」页面、发布节点与 ReleaseService，并用 app.asar 门禁校验。普通用户下载的正式版不会显示此页面。</div>
-<h2 id="sec-14-1">14.1　页面概览</h2>
-<p>左侧「发布」进入发布版本页面：左栏列出本机发布任务与官方历史发布记录；右侧显示实时进度（阶段、百分比、耗时、步骤条、日志）、发布表单与历史发布详情。</p>
+<h1 class="chapter" id="ch14"><span class="ch-no">14</span><span class="chapter-title">第14章　独立发布管理客户端 Release Console</span></h1>
+<div class="callout warn"><b>仅本机使用，不随主产品分发</b>发布管理已从主客户端完全剥离，主客户端不含发布导航、发布页面、发布节点与 ReleaseService。请使用独立的 <strong>Dawnstack Release Console</strong> 工具；它复用发布服务与页面，有独立安装包、独立用户数据目录，标题栏标注「本机专用 · 不随产品分发」。</div>
+<h2 id="sec-14-1">14.1　启动与页面概览</h2>
+<p>在独立工具中打开 Release Console：左侧显示本机发布任务与官方历史发布记录，右侧显示实时进度（阶段、百分比、耗时、步骤条、日志）、发布表单与历史发布详情。工具优先显示最新版本状态，并可在已推送标签后重新检查 CI 与资产。</p>
 <h2 id="sec-14-2">14.2　发起发布</h2>
 <ol class="steps">
   <li>填写 Git 仓库目录，点击「识别仓库」，自动读取当前版本、分支、最近标签与推荐下一版本。</li>
   <li>填写目标版本号（默认推荐下一补丁版本），选择发布范围：<strong>两者都发</strong>（全量安装包 + 增量更新包）、<strong>仅全量安装包</strong> 或 <strong>仅增量更新包</strong>。</li>
-  <li>编辑发布说明（默认读取或生成），点击「发布 vX.Y.Z」。客户端会更新版本号、README、发布说明、版本历史与增量基线，提交并推送 main 与标签。</li>
-  <li>等待 CI 构建并上传发布资产；发布页面实时显示阶段与日志，资产齐全且摘要校验通过后才标记成功。</li>
+  <li>编辑发布说明（默认读取或生成），点击发布。工具会更新版本号、README、发布说明、版本历史与增量基线，提交并推送 main 与标签。</li>
+  <li>等待 CI 构建并上传发布资产；进度卡实时显示阶段与日志，资产齐全且摘要校验通过后才标记成功。</li>
 </ol>
-<h2 id="sec-14-3">14.3　暂停、继续与取消</h2>
+<h2 id="sec-14-3">14.3　暂停、继续、取消与重新检查</h2>
 <table>
   <thead><tr><th style="width:18%">操作</th><th>行为</th></tr></thead>
   <tbody>
     <tr><td>暂停发布</td><td>暂停后不再轮询、不推进安全检查点；暂停时间不计入发布等待超时。远端 CI 构建可能继续进行。</td></tr>
     <tr><td>继续发布</td><td>从暂停位置接着执行；已推送标签时继续等待发布资产。</td></tr>
-    <tr><td>取消发布</td><td>标签推送前终止准备/提交/推送流程；标签推送后停止本机等待，并提示远端构建可能继续，状态标记为已取消。</td></tr>
+    <tr><td>取消发布</td><td>标签推送前终止准备 / 提交 / 推送流程；标签推送后停止本机等待并提示远端构建可能继续，状态标记为已取消。</td></tr>
+    <tr><td>重新检查发布结果</td><td>失败记录若已推送标签且远端 Release 稍后出现，可点击「重新检查发布结果」继续校验并恢复成功。</td></tr>
   </tbody>
 </table>
-<h2 id="sec-14-4">14.4　重新登录/重启续传</h2>
-<p>发布说明、改动文件、是否已推送标签等上下文会持久化到 <code>release-runs.json</code>。应用退出、重新登录或重启后，未完成的发布任务会自动续传：已推送标签的任务继续等待 CI 与上传，尚未提交的任务从安全检查点继续，暂停中的任务保持暂停，重新登录后点击「继续发布」即可。旧版本因应用退出被标记为中断的任务会在升级后自动迁移续传。</p>
-<h2 id="sec-14-5">14.5　Windows 与 macOS 发布</h2>
+<h2 id="sec-14-4">14.4　重新登录 / 重启续传</h2>
+<p>发布说明、改动文件、是否已推送标签等上下文保存在 Release Console 自身用户数据目录下的 <code>release-console\release-runs.json</code>（不是主客户端目录）。工具退出、重新登录或重启后，未完成的任务会自动续传：已推送标签继续等待 CI 与上传，尚未提交从安全检查点继续，暂停任务保持暂停。</p>
+<h2 id="sec-14-5">14.5　Windows 与 macOS 发布资产</h2>
 <ul>
-<li>Windows 全量：<code>Dawnstack-&lt;version&gt;-windows-x64.zip</code>（解压后运行其中的安装程序）；增量：<code>Dawnstack-Update-&lt;from&gt;-to-&lt;version&gt;.7z</code>；清单 <code>update.json</code>、校验 <code>SHA256SUMS.txt</code>。</li>
+  <li>Windows 全量：<code>Dawnstack-&lt;version&gt;-windows-x64.zip</code>（或 NSIS 安装程序）；增量：<code>Dawnstack-Update-&lt;from&gt;-to-&lt;version&gt;.7z</code>；清单 <code>update.json</code>、校验 <code>SHA256SUMS.txt</code>。</li>
   <li>macOS aarch64 全量：<code>Dawnstack-&lt;version&gt;-macos-aarch64.dmg</code> / <code>.zip</code>；增量：<code>Dawnstack-Update-&lt;from&gt;-to-&lt;version&gt;-macos-aarch64.zip</code>；清单 <code>update-macos.json</code>、校验 <code>SHA256SUMS-macos.txt</code>。</li>
-  <li>macOS 构建必须在 macOS 构建机执行；未配置 macOS runner 时 Windows 全量+增量资产齐全仍可完成，并记录「未检测到 macOS 发布资产」警告。</li>
+  <li>macOS 构建必须在 macOS 构建机执行；未配置 macOS runner 时 Windows 全量 + 增量资产齐全仍可完成，并记录警告。</li>
+  <li>Windows 本地打包必须使用 <code>scripts/package-windows.cjs</code>（或 npm run pack / dist:win）；直接 electron-builder --win nsis 会绕过溯源签名并被拒绝。</li>
 </ul>
 
 <h1 class="chapter" id="ch15"><span class="ch-no">15</span><span class="chapter-title">第15章　常见问题与故障排查</span></h1>
@@ -427,7 +442,7 @@
 <h2 id="sec-15-4">15.4　自动更新与发布</h2>
 <ul>
   <li><strong>更新失败</strong>：检查网络或从下载页下载最新完整安装包覆盖安装；签名或摘要不一致时客户端会拒绝更新。</li>
-  <li><strong>发布停在 66%/80%</strong>：查看日志与 Actions 状态；确认 Runner 在线、标签构建成功、发布资产已上传。v1.3.6 起发布等待支持暂停/取消与重启续传，未配置 macOS runner 时不再阻塞 Windows 发布完成。</li>
+  <li><strong>发布停在 66%/80%</strong>：查看日志与 Actions 状态；确认 Runner 在线、标签构建成功、发布资产已上传。v1.3.9 起发布等待支持暂停/取消与重启续传，未配置 macOS runner 时不再阻塞 Windows 发布完成。</li>
   <li><strong>取消发布后标签仍在</strong>：标签已推送时取消只停止本机等待，远端构建/发布可能继续；如已生成 Release 需在发布服务中处理。</li>
 </ul>
 <h2 id="sec-15-5">15.5　性能与数据安全建议</h2>
@@ -436,6 +451,20 @@
   <li>不要在共享电脑上保存高权限 API Key；使用独立系统账号并开启磁盘加密。</li>
   <li>对代码模式的重要修改先提交 Git 或保留备份；使用补丁包审核变更后再合并。</li>
 </ul>
+
+<h1 class="chapter" id="ch16"><span class="ch-no">16</span><span class="chapter-title">第16章　汇智厅：研发岗位群聊</span></h1>
+<h2 id="sec-16-1">16.1　进入与新建讨论群</h2>
+<p>点击左侧「汇智」进入汇智厅。左栏为讨论群列表与新建入口，中栏为讨论流与输入区，右栏为岗位成员、本轮共识、待确认与隔离说明。点击右上角「新建群聊」，默认群名「产品研发协作群」，系统按引擎能力预置 12 个研发岗位：产品经理、产品设计、需求分析、项目经理、架构师、前端开发、后端开发、测试工程师、数据分析、技术文档、UI/UX设计、运维发布。</p>
+<ul><li>默认全部岗位勾选并拉入群聊；可逐个取消或重新勾选，至少选择 2 个岗位。</li><li>每个岗位卡片可下拉切换对应引擎；创建后仍可通过右侧「添加岗位」增加或移出成员（最多 12 个）。</li><li>群内以岗位名称作为成员名，引擎名仅作为辅助标签；同一岗位或同一引擎不能重复。</li></ul>
+<h2 id="sec-16-2">16.2　讨论与总结</h2>
+<ul><li>支持「圆桌讨论」与「顺序发言」模式；输入区 <code>@岗位</code> 可指定下一轮回应角色。</li><li>点击「总结本轮」由项目经理或产品经理岗位主持人整理共识与待确认事项；生成期间可停止。</li><li>每条回复保留岗位、引擎与时间；群聊上下文与单会话隔离，独立保存。</li></ul>
+<h2 id="sec-16-3">16.3　发送图片与附件</h2>
+<ol class="steps"><li>在输入区左侧点击回形针「发送附件」或图片图标「发送图片」。</li><li>选择文件后，待发送区显示图片缩略图或附件卡片（名称与大小），可点击右上角 × 移除。</li><li>可直接点击「发送」，无需输入文字；每条消息最多 6 个附件。图片支持 png / jpg / jpeg / webp / gif / bmp，单张不超过 8MB；普通附件单文件不超过 200MB。</li></ol>
+<p>发送后图片显示为缩略图与文件名，点击打开大图预览（Esc 关闭，可打开原文件）；附件显示文件名与大小，点击打开原文件。附件元数据及图片预览随消息持久化并保留在历史记录中；本轮附件名称、本机路径与说明会传给群内引擎，未填写文字时默认提示查看附件。</p>
+<h2 id="sec-16-4">16.4　收藏讨论群</h2>
+<p>每行讨论群右侧有星标按钮，当前群顶部也有「收藏 / 已收藏」按钮。点击收藏后讨论群置顶并显示「已收藏」，取消后恢复按最近讨论时间排序。收藏状态保存在本机数据库中，重启仍保留，收藏操作不会改变讨论的最后活动时间。</p>
+<h2 id="sec-16-5">16.5　删除讨论群</h2>
+<p>点击讨论群右侧垃圾桶或当前群顶部「删除群聊」，弹出二次确认，说明成员、聊天记录与共识将一并删除且不可恢复。确认后删除该群并自动选中剩余第一个讨论群；没有剩余群时显示空状态。群成员正在发言或总结时删除按钮不可用，需先停止或等待完成。删除只影响当前讨论群，不影响其他群或普通会话。</p>
 
 <h1 class="chapter appendix" id="app-a"><span class="ch-no">A</span><span class="chapter-title">附录A　快捷键速查</span></h1>
 <table>
@@ -458,7 +487,7 @@
     <tr><td>演示/测试账号</td><td>admin / admin123；demo / demo123（以实际安装配置为准）</td></tr>
     <tr><td>客户端数据目录</td><td><code>%APPDATA%\dawnstack</code>（macOS 为用户数据目录下的 dawnstack）</td></tr>
     <tr><td>设置文件</td><td><code>%APPDATA%\dawnstack\config.json</code></td></tr>
-    <tr><td>发布记录（本地构建）</td><td><code>%APPDATA%\dawnstack\release-runs.json</code></td></tr>
+    <tr><td>独立发布记录</td><td><code>%APPDATA%\Dawnstack Release Console\release-console\release-runs.json</code>（主客户端不含发布入口）</td></tr>
     <tr><td>默认引擎目录</td><td><code>D:\Program Files\Dawnstack\agents</code>（可在设置中修改）</td></tr>
     <tr><td>默认云端服务地址</td><td><code>http://localhost:8080</code>（可选，需自行部署）</td></tr>
     <tr><td>官方下载页</td><td>https://xustack-download.pages.dev/</td></tr>
@@ -484,10 +513,12 @@
     <tr><td>增量更新</td><td>仅包含新旧版本差异文件的更新包，配合签名清单与 SHA-256 校验使用。</td></tr>
     <tr><td>溯源清单</td><td>随安装包签发的 provenance.json 与签名，用于正品验证页核对。</td></tr>
     <tr><td>诊断包</td><td>包含脱敏日志、环境信息与统计信息的 zip 文件，用于问题排查。</td></tr>
+    <tr><td>汇智厅 / 讨论群</td><td>多引擎按研发岗位协作的独立讨论空间，支持图片、附件、收藏与删除。</td></tr>
+    <tr><td>Dawnstack Release Console</td><td>独立的本机发布管理客户端，不随主产品分发。</td></tr>
   </tbody>
 </table>
 
-<div class="footer-note">© 2026 旭栈 · Dawnstack 产品团队 保留所有权利。官方下载：https://xustack-download.pages.dev/ · 本手册版本 V1.3.6。</div>
+<div class="footer-note">© 2026 Dawnstack 产品团队 保留所有权利。官方下载：https://xustack-download.pages.dev/ · 本手册版本 V1.3.9。</div>
 
 <script>
 (function () {
