@@ -82,6 +82,15 @@
       .manual-card h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.2px; }
       .manual-card p { margin: 0; font-size: 11px; line-height: 1.7; color: var(--muted); }
       .manual-card .manual-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+      .cg-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 16px; padding: 16px 18px; border: 1px solid #d5e2ff; border-radius: 16px; background: linear-gradient(135deg, #f6f8ff, #eef7ff); }
+      .cg-main { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
+      .cg-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--indigo); color: #fff; box-shadow: 0 5px 12px rgba(74,87,214,.2); }
+      .cg-kicker { margin-bottom: 3px; color: var(--indigo); font-size: 9px; font-weight: 700; letter-spacing: .65px; }
+      .cg-card h2 { margin: 0 0 3px; font-size: 16px; letter-spacing: -.2px; }
+      .cg-card h2 span { margin-left: 6px; color: var(--muted); font-size: 10.5px; font-weight: 500; letter-spacing: 0; }
+      .cg-card p { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.7; }
+      .cg-card p code { padding: 1px 4px; border-radius: 4px; background: rgba(74,87,214,.07); color: #3f4d96; font-family: var(--mono); font-size: 9.5px; }
+      .cg-download { flex: none; white-space: nowrap; }
       .manual-btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #c9d0fb; background: #fff; color: var(--indigo); font-size: 11.5px; font-weight: 650; text-decoration: none; white-space: nowrap; }
       .manual-btn.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
       .manual-btn:hover { filter: brightness(.97); }
@@ -186,6 +195,8 @@
         .hero { padding: 20px; }
         .top { align-items: flex-start; }
         .manual-card { flex-direction: column; align-items: flex-start; }
+        .cg-card { align-items: flex-start; flex-direction: column; }
+        .cg-card h2 span { display: block; margin: 3px 0 0; }
         .top nav { flex-wrap: wrap; justify-content: flex-end; }
         .activity { padding: 18px 16px; }
         .activity-head { flex-direction: column; gap: 8px; }
@@ -293,62 +304,25 @@
           </article>
         </div>
 
+        <div class="cg-card" id="codeguard">
+          <div class="cg-main">
+            <span class="cg-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.5 12 2.3 2.3 4.7-5"/></svg>
+            </span>
+            <div>
+              <div class="cg-kicker">CODE AUDIT PLATFORM · 代码审计平台</div>
+              <h2>码盾 CodeGuard <span>Windows x64 离线单机版</span></h2>
+              <p>版本 V2.1.0 · 压缩包约 82.4 MB。解压后双击 <code>service-start.bat</code>，浏览器访问 <code>http://127.0.0.1:8887</code>；首次使用请按页面提示完成激活。</p>
+            </div>
+          </div>
+          <a class="download-btn primary cg-download" id="codeguardDownload" href="https://xustack-download.pages.dev/dl/v1.3.11/cpcm-windows-x64.zip" target="_blank" rel="noopener">下载 CodeGuard Windows 安装包</a>
+        </div>
+
         <div class="links">
           <a id="shaLink" href="#" target="_blank" rel="noopener">SHA256SUMS</a>
           <a href="manual/dawnstack-manual-v1.3.9.pdf">操作手册 PDF</a>
           <a href="#history">历史版本与更新记录</a>
           <a href="https://xustack-download.pages.dev/verify/">正品验证页</a>
-        </div>
-      </section>
-
-      <section class="activity" id="activity" aria-labelledby="activityTitle">
-        <div class="activity-head">
-          <div>
-            <div class="activity-kicker"><i></i>DOWNLOAD ACTIVITY · 下载动态</div>
-            <h2 id="activityTitle">下载次数、时间与地点</h2>
-            <p class="activity-desc">查看最近下载的次数、时间、版本与来源地区。地点由 Cloudflare 网络提供，仅到国家 / 地区 / 城市级别；不保存 IP、Cookie 或设备标识。</p>
-          </div>
-          <span class="activity-badge"><i></i>每 60 秒刷新</span>
-        </div>
-        <div class="activity-metrics">
-          <div class="activity-metric primary">
-            <span>累计下载次数</span>
-            <div><b id="activityTotal">—</b><em>次</em></div>
-          </div>
-          <div class="activity-metric">
-            <span>最近下载时间</span>
-            <div><b class="time" id="activityLatest">—</b></div>
-            <small>北京时间（UTC+8）</small>
-          </div>
-          <div class="activity-metric">
-            <span>已记录明细</span>
-            <div><b id="activityTracked">—</b><em>次</em></div>
-          </div>
-        </div>
-        <div class="activity-legend hidden" id="activityLegend"><i>i</i><span id="activityLegendText"></span></div>
-        <div class="hidden" id="activityGeoWrap">
-          <div class="activity-subtitle">
-            <span>来源地区分布</span>
-            <small>按已记录的下载明细汇总</small>
-          </div>
-          <div class="geo-chips" id="activityGeo"></div>
-        </div>
-        <div class="activity-subtitle">
-          <span>最近下载记录</span>
-          <small>最多显示最近 50 条 · 时间为北京时间（UTC+8）</small>
-        </div>
-        <div class="activity-table-wrap">
-          <table class="activity-table">
-            <thead>
-              <tr><th>下载时间（北京时间）</th><th>下载用户</th><th>版本</th><th>安装包</th><th>下载地点</th></tr>
-            </thead>
-            <tbody id="activityRows">
-              <tr><td class="activity-empty" colspan="5">正在读取下载动态…</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="activity-foot">
-          仅统计通过本站下载的完整安装包（GET、无 Range、上游 200）；续传、校验文件与非安装包不计。地点来自 Cloudflare 边缘网络的粗略定位，可能与实际所在城市存在偏差。下载动态公开展示注册用户名（不显示邮箱）；此前的历史匿名下载与汇总数据无法补录用户名或地点。
         </div>
       </section>
 
@@ -366,7 +340,7 @@
 
       <section class="history" id="history">
         <h2>历史版本与更新记录</h2>
-        <p class="history-desc">此处列出各个已发布版本的安装包与更新说明，安装包均通过官方站内下载服务获取；下载次数按版本与安装包累计，最近下载时间与来源地区见上方「下载动态」。</p>
+        <p class="history-desc">此处列出各个已发布版本的安装包与更新说明，安装包均通过官方站内下载服务获取；下载次数按版本与安装包累计。</p>
         <div id="historyList" class="history-empty">正在读取历史版本…</div>
       </section>
 
