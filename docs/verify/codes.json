@@ -1,7 +1,22 @@
 {
-  "updatedAt": "2026-12-22T12:49:51.145Z",
+  "updatedAt": "2026-12-22T14:46:27.655Z",
   "product": "Dawnstack",
   "codes": [
+    {
+      "code": "XS-1.3.17-20261222-OEM01-1FA7D7BF",
+      "version": "1.3.17",
+      "buildId": "20261222-e34e93",
+      "buildDate": "2026-12-22",
+      "channel": "official",
+      "channelLabel": "官方直发",
+      "status": "active",
+      "issuer": "dawnstack-official-ydlixd",
+      "authExpires": "2027-12-19",
+      "signatureImage": "dawnstack-signature.png",
+      "signatureSha256": "c3052eb54cc7bd496514eb9f8d41c5403398a78bcdb3c66ace121a42d87bbfca",
+      "signatureDate": "2026-12-19",
+      "pkgSha256": "ee5dc9f1da369c2e1428d71f44cd4a284c75be6da418542d5a792d85639ec8bc"
+    },
     {
       "code": "XS-1.3.16-20261222-OEM01-EB0488C1",
       "version": "1.3.16",
