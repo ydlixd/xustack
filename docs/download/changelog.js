@@ -36,6 +36,10 @@
   var loginUrl = SITE + '/?login=1&next=' + encodeURIComponent(location.pathname + location.search)
   var releases = []
   var stats = null
+  // add by ydlixd 20261222：共用更新日志页支持 ?product=codeguard（码盾 CodeGuard），默认仍展示 Dawnstack
+  var productParam = ''
+  try { productParam = String(new URLSearchParams(location.search).get('product') || '').trim().toLowerCase() } catch (e) { productParam = '' }
+  var catalogProducts = []
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -68,6 +72,7 @@
 
   function guessOS(name) {
     var value = String(name || '')
+    if (/kylin|麒麟/i.test(value)) return 'linux'
     if (/windows/i.test(value)) return 'windows'
     if (/macos|darwin/i.test(value)) return 'macos'
     if (/linux/i.test(value)) return 'linux'
@@ -80,6 +85,7 @@
 
   function assetPlatformLabel(name) {
     var value = String(name || '')
+    if (/kylin|麒麟/i.test(value)) return '麒麟 V10（arm64）'
     if (/windows/i.test(value)) {
       if (/arm64/i.test(value)) return 'Windows ARM64'
       return 'Windows x64'
@@ -149,6 +155,20 @@
     '</article>'
   }
 
+  // add by ydlixd 20261222：产品切换（Dawnstack / 码盾 CodeGuard），让共用门户能查看不同产品的更新日志
+  function changelogSwitchHtml(current) {
+    var items = catalogProducts.filter(function (p) {
+      return p && (p.id === 'codeguard' || p.versionSource === 'latest')
+    })
+    if (items.length < 2) return ''
+    return items.map(function (p) {
+      var active = current && p.id === current.id
+      var href = p.versionSource === 'latest' ? 'changelog.html' : 'changelog.html?product=' + encodeURIComponent(p.id)
+      return '<a class="changelog-switch-item' + (active ? ' is-active' : '') + '" role="tab" aria-selected="' + String(active) +
+        '" href="' + escapeHtml(href) + '">' + escapeHtml(p.name) + '</a>'
+    }).join('')
+  }
+
   function setView(view) {
     loadingEl.classList.toggle('hidden', view !== 'loading')
     stateEl.classList.toggle('hidden', view !== 'state')
@@ -201,6 +221,7 @@
           '<p class="changelog-hero-kicker">RELEASE NOTES · 更新日志</p>' +
           '<h1 id="changelogHeroTitle">每一次更新，<br /><span>都有迹可循。</span></h1>' +
           '<p class="changelog-hero-lead">这里保留 ' + escapeHtml(latestProduct.name) + ' 的历次正式版本、安装包与更新说明。下载次数按该版本的安装包累计。</p>' +
+          '<div class="changelog-switch" role="tablist" aria-label="选择产品更新日志">' + changelogSwitchHtml(latestProduct) + '</div>' +
           '<div class="changelog-hero-actions">' +
             '<a class="btn btn-primary" href="index.html#' + escapeHtml(productAnchor) + '">查看 ' + escapeHtml(latestProduct.name) + ' 下载' + ICON_ARROW_UP_RIGHT + '</a>' +
             '<a class="btn btn-secondary" href="index.html#products">返回全部产品</a>' +
@@ -227,8 +248,9 @@
     window.scrollTo(0, 0)
   }
 
-  function fetchReleases() {
-    return fetch(RELEASES_API, {
+  function fetchReleases(productId) {
+    var apiUrl = productId === 'codeguard' ? RELEASES_API + '?product=codeguard' : RELEASES_API
+    return fetch(apiUrl, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
       credentials: 'same-origin'
@@ -273,11 +295,29 @@
       return res.json()
     }).then(function (catalog) {
       if (!catalog || catalog.ok === false || !Array.isArray(catalog.products)) throw new Error('Invalid product catalog')
+      catalogProducts = catalog.products
       var latestProduct = null
-      for (var i = 0; i < catalog.products.length; i += 1) {
-        if (catalog.products[i] && catalog.products[i].versionSource === 'latest') {
-          latestProduct = catalog.products[i]
-          break
+      if (productParam) {
+        // add by ydlixd 20261222：指定产品（例如 codeguard）的更新日志；产品下架 / 删除时不可查看
+        for (var i = 0; i < catalog.products.length; i += 1) {
+          if (catalog.products[i] && catalog.products[i].id === productParam) {
+            latestProduct = catalog.products[i]
+            break
+          }
+        }
+        if (!latestProduct) {
+          showState({
+            title: '该产品暂未上架',
+            copy: '产品可能已下架或已从产品目录移除，返回产品中心查看当前在售产品。'
+          })
+          return
+        }
+      } else {
+        for (var j = 0; j < catalog.products.length; j += 1) {
+          if (catalog.products[j] && catalog.products[j].versionSource === 'latest') {
+            latestProduct = catalog.products[j]
+            break
+          }
         }
       }
       if (!latestProduct) {
@@ -287,7 +327,7 @@
         })
         return
       }
-      return Promise.all([fetchReleases(), fetchStats()]).then(function (results) {
+      return Promise.all([fetchReleases(latestProduct.id), fetchStats()]).then(function (results) {
         releases = results[0]
         stats = results[1]
         renderChangelog(latestProduct)
