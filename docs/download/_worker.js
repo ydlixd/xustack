@@ -7,6 +7,9 @@ const INSTALLER_RE = /^(?:Dawnstack-\d+\.\d+\.\d+(?:-windows-(?:x64|arm64|x86)\.
 const PUBLISHED_EXTRAS = new Set(['sha256sums.txt', 'sha256sums-macos.txt'])
 // 代码审计平台（码盾 CodeGuard）Windows 离线安装包，随 v1.3.11 发布资产一同托管；不混入 Dawnstack 历史安装包列表。
 const CODEGUARD_ASSET_RE = /^cpcm-windows-x64\.zip$/i
+// add by ydlixd 20261222：码盾 CodeGuard 新版本发布资产（CodeGuard-<版本>-<平台>.zip），
+// 用于共用门户的 CodeGuard 更新日志接口；Dawnstack 的 /api/releases 仍只返回含 Dawnstack 安装包的版本。
+const CODEGUARD_RELEASE_ASSET_RE = /^CodeGuard-\d+\.\d+\.\d+-(?:windows-x64|linux-x64|kylin-v10-arm64)\.zip$/i
 const ALLOWED_HOSTS = ['github.com', 'api.github.com']
 
 function isAllowedHost(hostname) {
@@ -226,6 +229,36 @@ function publicRelease(release) {
   }
 }
 
+// add by ydlixd 20261222：CodeGuard 版本记录（发布在同一个 ydlixd/xustack GitHub Release 仓库，make_latest=false）。
+// 只返回带 CodeGuard 安装包的版本，不混入 Dawnstack 的安装包与更新说明。
+function publicCodeGuardRelease(release) {
+  if (!release || !RELEASE_TAG_RE.test(String(release.tag_name || ''))) return null
+  const rawAssets = Array.isArray(release.assets) ? release.assets : []
+  const assets = rawAssets
+    .filter((asset) => asset && typeof asset.name === 'string' && CODEGUARD_RELEASE_ASSET_RE.test(asset.name))
+    .map((asset) => ({
+      name: asset.name,
+      size: Number(asset.size) || 0,
+      download: `/dl/${encodeURIComponent(release.tag_name)}/${encodeURIComponent(asset.name)}`
+    }))
+  if (!assets.length) return null
+  const sums = rawAssets.find((asset) => asset && String(asset.name || '').toLowerCase() === 'sha256sums.txt')
+  return {
+    tag: release.tag_name,
+    name: String(release.name || release.tag_name || ''),
+    publishedAt: release.published_at || release.created_at || '',
+    notes: publicNotes(release.body),
+    assets,
+    checksum: sums
+      ? {
+          name: 'SHA256SUMS.txt',
+          size: Number(sums.size) || 0,
+          download: `/dl/${encodeURIComponent(release.tag_name)}/SHA256SUMS.txt`
+        }
+      : null
+  }
+}
+
 async function githubJson(url, token) {
   const headers = {
     Accept: 'application/vnd.github+json',
@@ -333,6 +366,35 @@ async function cachedReleaseList(ctx, request, token) {
     .map(publicRelease)
     .filter(Boolean)
     .filter((release) => release.assets.length > 0)
+  const response = jsonResponse({ releases }, 300)
+  if (cache) {
+    try {
+      ctx.waitUntil(cache.put(cacheKey, response.clone()))
+    } catch {
+      // ignore cache failures
+    }
+  }
+  return response
+}
+
+// add by ydlixd 20261222：CodeGuard 专用版本列表，包含同一 Release 仓库里带 CodeGuard 安装包的全部正式版本。
+async function cachedCodeGuardReleaseList(ctx, request, token) {
+  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null
+  const cacheKey = new Request(`${new URL(request.url).origin}/__cache/v3/codeguard-releases`, { method: 'GET' })
+  let cached = null
+  if (cache) {
+    try {
+      cached = await cache.match(cacheKey)
+    } catch {
+      cached = null
+    }
+  }
+  if (cached) return cached
+  const list = await githubJson(`${RELEASES_URL}?per_page=100`, token)
+  const releases = (Array.isArray(list) ? list : [])
+    .filter((release) => release && !release.draft && !release.prerelease)
+    .map(publicCodeGuardRelease)
+    .filter(Boolean)
   const response = jsonResponse({ releases }, 300)
   if (cache) {
     try {
@@ -1729,6 +1791,9 @@ export default {
     if (url.pathname === '/api/releases') {
       if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse('Method Not Allowed', 405)
       try {
+        if (url.searchParams.get('product') === 'codeguard') {
+          return await cachedCodeGuardReleaseList(ctx, request, token)
+        }
         return await cachedReleaseList(ctx, request, token)
       } catch (e) {
         console.warn('[download-proxy] releases failed:', e instanceof Error ? e.message : String(e))
