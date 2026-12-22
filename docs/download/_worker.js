@@ -15,68 +15,177 @@ function isAllowedHost(hostname) {
 }
 
 const CATALOG_INSTALLER_EXT_RE = /\.(?:exe|msi|zip|dmg|AppImage|deb|rpm|7z)$/i
-let catalogAssetsCache = null
+const PRODUCT_ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/
+const PRODUCT_ICONS = new Set(['dawnstack', 'codeguard', 'box', 'spark', 'terminal', 'cloud', 'mobile'])
+const PRODUCT_ACCENTS = new Set(['indigo', 'coral', 'teal', 'amber', 'plum'])
+const PRODUCT_OS_VALUES = new Set(['windows', 'macos', 'linux', 'generic'])
+const PRODUCT_STATUSES = new Set(['active', 'inactive'])
+const PRODUCT_SELECT_COLUMNS = 'id, payload, status, sort_order, created_at, updated_at'
+
+function dbRows(result) {
+  return Array.isArray(result && result.results) ? result.results : []
+}
 
 /**
- * 产品目录中为新产品登记的固定安装包可直接进入下载白名单。
- * 这里只接受安全文件名与安装包扩展名；目录本身由站点静态资源部署，不接受请求参数。
+ * 产品目录的唯一数据源是 D1 的 download_products / download_categories。
+ * 返回所有记录（含已下架）；门户的使用场景只取 active，管理端可维护全部。
  */
+async function readProductRecords(env) {
+  const db = env && env.DOWNLOAD_STATS
+  if (!db || typeof db.prepare !== 'function') throw new Error('DOWNLOAD_STATS binding is not configured')
+  const result = await db
+    .prepare('SELECT ' + PRODUCT_SELECT_COLUMNS + ' FROM download_products ORDER BY sort_order ASC, created_at ASC, id ASC')
+    .all()
+  const records = []
+  for (const row of dbRows(result)) {
+    try {
+      const payload = JSON.parse(String((row && row.payload) || '{}'))
+      const id = String(row.id || '')
+      if (!id || !payload || typeof payload !== 'object' || Array.isArray(payload)) continue
+      records.push({
+        ...payload,
+        id,
+        order: Number(row.sort_order) || 0,
+        status: row.status === 'active' ? 'active' : 'inactive',
+        createdAt: String(row.created_at || ''),
+        updatedAt: String(row.updated_at || '')
+      })
+    } catch {
+      console.warn('[download-catalog] invalid product payload skipped:', String(row && row.id))
+    }
+  }
+  return records
+}
+
+async function readCategoryRecords(env) {
+  const db = env && env.DOWNLOAD_STATS
+  if (!db || typeof db.prepare !== 'function') return []
+  const result = await db.prepare('SELECT id, label, sort_order FROM download_categories ORDER BY sort_order ASC, id ASC').all()
+  return dbRows(result).map((row) => ({ id: String(row.id || ''), label: String(row.label || ''), order: Number(row.sort_order) || 0 }))
+    .filter((item) => item.id && item.label)
+}
+
+function publicProductFields(product) {
+  const copy = { ...product }
+  delete copy.createdAt
+  delete copy.updatedAt
+  return copy
+}
+
+async function publicCatalogData(env) {
+  const all = await readProductRecords(env)
+  const active = all.filter((product) => product.status === 'active')
+  const allCategories = await readCategoryRecords(env)
+  const used = new Set(active.map((product) => product.category).filter(Boolean))
+  const categories = [{ id: 'all', label: '全部产品' }].concat(
+    allCategories.filter((category) => used.has(category.id)).map((category) => ({ id: category.id, label: category.label }))
+  )
+  for (const product of active) {
+    if (product.category && !categories.some((category) => category.id === product.category)) {
+      categories.push({ id: product.category, label: product.categoryLabel || product.category })
+    }
+  }
+  const latestUpdate = active.map((product) => product.updatedAt).filter(Boolean).sort().at(-1) || new Date().toISOString()
+  return {
+    ok: true,
+    schemaVersion: 2,
+    categories,
+    products: active.map((product) => ({ ...publicProductFields(product), status: 'active' })),
+    updatedAt: latestUpdate
+  }
+}
+
 function safeCatalogAssetName(value) {
   const name = String(value || '')
   if (!name || name.length > 181 || /[/\\]/.test(name) || name.includes('..')) return ''
   if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,180}$/.test(name) || !CATALOG_INSTALLER_EXT_RE.test(name)) return ''
-  return name.toLowerCase()
+  return name
 }
 
-function collectCatalogAssets(catalog) {
-  const names = new Set()
-  const products = catalog && Array.isArray(catalog.products) ? catalog.products : []
-  for (const product of products) {
-    const channels = product && Array.isArray(product.channels) ? product.channels : []
-    for (const channel of channels) {
-      const name = safeCatalogAssetName(channel && channel.asset && channel.asset.name)
-      if (name) names.add(name)
+function productDownloadPatterns(product) {
+  const patterns = []
+  if (Array.isArray(product && product.downloadMatch)) patterns.push(...product.downloadMatch.map(String))
+  const channels = product && Array.isArray(product.channels) ? product.channels : []
+  for (const channel of channels) {
+    if (Array.isArray(channel && channel.patterns)) patterns.push(...channel.patterns.map(String))
+    const assetName = safeCatalogAssetName(channel && channel.asset && channel.asset.name)
+    if (assetName) patterns.push('^' + assetName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')
+  }
+  return Array.from(new Set(patterns))
+}
+
+function productMatchesAsset(product, name) {
+  const text = String(name || '')
+  if (!text) return false
+  for (const pattern of productDownloadPatterns(product)) {
+    try {
+      if (new RegExp(pattern, 'i').test(text)) return true
+    } catch {
+      // 忽略目录中的单条异常表达式，不影响其他产品的授权判断。
     }
   }
-  return names
+  return false
 }
 
-async function catalogAssets(env, origin) {
-  const now = Date.now()
-  if (catalogAssetsCache && catalogAssetsCache.origin === origin && catalogAssetsCache.expiresAt > now) {
-    return catalogAssetsCache.names
-  }
-  let names = new Set()
+function owningProductsForAsset(name, products) {
+  return products.filter((product) => productMatchesAsset(product, name))
+}
+
+function manualOwners(pathname, products) {
+  let target = String(pathname || '')
   try {
-    if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {
-      const url = new URL('/catalog.json', origin).toString()
-      const res = await env.ASSETS.fetch(new Request(url, { headers: { Accept: 'application/json' } }))
-      if (res && res.ok) {
-        names = collectCatalogAssets(await res.json())
-        catalogAssetsCache = { origin, expiresAt: now + 5 * 60 * 1000, names }
-        return names
+    target = decodeURIComponent(target)
+  } catch {
+    return []
+  }
+  const exact = []
+  for (const product of products) {
+    const manual = product && product.manual
+    if (!manual) continue
+    const pdf = String(manual.pdf || '').replace(/^\/+/, '')
+    if (pdf && target === '/' + pdf) exact.push(product)
+  }
+  if (exact.length) return exact
+  const owners = []
+  for (const product of products) {
+    const manual = product && product.manual
+    if (!manual || !manual.online) continue
+    const online = '/' + String(manual.online).replace(/^\/+/, '')
+    let prefix = ''
+    if (online.endsWith('/')) prefix = online
+    else if (online.endsWith('/index.html')) prefix = online.slice(0, -'index.html'.length)
+    if (prefix) {
+      if (!target.startsWith(prefix)) continue
+      // Dawnstack 的在线手册与其它产品的 PDF 共用 manual/ 目录；根目录不能隐式放行未知 PDF 或子目录。
+      if (prefix === '/manual/') {
+        if (/\.pdf$/i.test(target)) continue
+        const rootAllowed =
+          target === '/manual/' ||
+          target === '/manual/index.html' ||
+          target === '/manual/manual.css' ||
+          target === '/manual/dawnstack-64.png' ||
+          /^\/manual\/assets\/[A-Za-z0-9._/-]+$/.test(target)
+        if (!rootAllowed) continue
+      }
+      owners.push(product)
+    } else if (target === online) owners.push(product)
+  }
+  return owners
+}
+
+async function catalogAssets(env) {
+  try {
+    const names = new Set()
+    for (const product of await readProductRecords(env)) {
+      for (const channel of Array.isArray(product.channels) ? product.channels : []) {
+        const name = safeCatalogAssetName(channel && channel.asset && channel.asset.name)
+        if (name) names.add(name.toLowerCase())
       }
     }
+    return names
   } catch {
-    // 静态目录暂时不可读时，保持既有内置白名单可用，不影响已有产品下载。
+    return new Set()
   }
-  // 不缓存读取失败的结果，下一次请求仍可重新读取刚部署的目录。
-  return names
-}
-
-function isCatalogAsset(name, extraAssets) {
-  return !!extraAssets && extraAssets.has(String(name || '').toLowerCase())
-}
-
-function canProxyFile(name, extraAssets) {
-  if (!name || name.includes('/') || name.includes('\\') || name.includes('..')) return false
-  if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,180}$/.test(name)) return false
-  return (
-    INSTALLER_RE.test(name) ||
-    CODEGUARD_ASSET_RE.test(name) ||
-    PUBLISHED_EXTRAS.has(name.toLowerCase()) ||
-    isCatalogAsset(name, extraAssets)
-  )
 }
 
 function installersFor(release) {
@@ -327,7 +436,7 @@ function isCountableInstaller(name, extraAssets) {
   return (
     INSTALLER_RE.test(String(name || '')) ||
     CODEGUARD_ASSET_RE.test(String(name || '')) ||
-    isCatalogAsset(name, extraAssets)
+    (!!extraAssets && extraAssets.has(String(name || '').toLowerCase()))
   )
 }
 
@@ -681,6 +790,40 @@ async function handleAuth(request, env, url) {
       }
       return apiJson({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', 0) })
     }
+    if (path === '/api/auth/change-password') {
+      if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      const user = await getSessionUser(request, env)
+      if (!user) return apiJson({ ok: false, error: '请先登录后再修改密码' }, 401)
+      const body = await readJsonBody(request)
+      const currentPassword = String((body && (body.currentPassword || body.current_password)) || '')
+      const newPassword = String((body && (body.newPassword || body.new_password)) || '')
+      if (!currentPassword || !newPassword) return apiJson({ ok: false, error: '请输入当前密码和新密码' }, 400)
+      if (newPassword.length < 8 || newPassword.length > 128) return apiJson({ ok: false, error: '新密码长度需为 8–128 位' }, 400)
+      if (currentPassword === newPassword) return apiJson({ ok: false, error: '新密码不能与当前密码相同' }, 400)
+      const result = await db
+        .prepare('SELECT id, password_hash, password_salt, password_iterations FROM download_users WHERE id = ?')
+        .bind(user.id)
+        .all()
+      const rows = Array.isArray(result && result.results) ? result.results : []
+      const row = rows[0]
+      if (!row) return apiJson({ ok: false, error: '账号不存在' }, 404)
+      const iterations = Number(row.password_iterations) || PASSWORD_ITERATIONS
+      const actual = await derivePassword(currentPassword, String(row.password_salt || ''), iterations)
+      if (!timingSafeEqual(actual, String(row.password_hash || ''))) return apiJson({ ok: false, error: '当前密码不正确' }, 400)
+      const newSalt = bytesToBase64Url(randomBytes(16))
+      const newHash = await derivePassword(newPassword, newSalt, PASSWORD_ITERATIONS)
+      const now = new Date().toISOString()
+      await db
+        .prepare('UPDATE download_users SET password_hash = ?, password_salt = ?, password_iterations = ? WHERE id = ?')
+        .bind(newHash, newSalt, PASSWORD_ITERATIONS, row.id)
+        .run()
+      const raw = cookieValue(request.headers.get('cookie'), SESSION_COOKIE)
+      if (raw) {
+        const currentTokenHash = await sha256Hex(raw)
+        await db.prepare('DELETE FROM download_sessions WHERE user_id = ? AND token_hash <> ?').bind(user.id, currentTokenHash).run()
+      }
+      return apiJson({ ok: true, changedAt: now })
+    }
     if (path === '/api/auth/register') {
       if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
       const body = await readJsonBody(request)
@@ -774,6 +917,465 @@ function adminAuthorized(request, env) {
   const header = request.headers.get('authorization') || ''
   const supplied = header.replace(/^Bearer\s+/i, '').trim()
   return timingSafeEqual(supplied, expected)
+}
+
+/* ---------------------------------------------------------------------------
+ * 产品目录维护：D1 是门户商品的唯一来源。
+ * 管理端可新增、编辑、删除、上架 / 下架产品；公开 /api/catalog 只返回已上架商品。
+ * 下架或删除后，/dl 与 /manual 会按产品状态硬门禁，旧直链同样失效。
+ * ------------------------------------------------------------------------- */
+
+function productText(value, maxLength, label, required = true) {
+  const text = String(value == null ? '' : value).replace(/\s+/g, ' ').trim()
+  if (!text && required) return { error: `请填写${label}` }
+  if (text.length > maxLength) return { error: `${label}不能超过 ${maxLength} 个字符` }
+  return { value: text }
+}
+
+function productLines(value, maxItems, maxLength, label) {
+  if (value == null || value === '') return { values: [] }
+  const list = Array.isArray(value) ? value : String(value).split(/\r?\n/)
+  const values = list.map((item) => String(item == null ? '' : item).replace(/\s+/g, ' ').trim()).filter(Boolean)
+  if (values.length > maxItems) return { error: `${label}最多 ${maxItems} 项` }
+  if (values.some((item) => item.length > maxLength)) return { error: `${label}每项不能超过 ${maxLength} 个字符` }
+  return { values }
+}
+
+function productPatterns(value, label) {
+  const lines = productLines(value, 12, 240, label)
+  if (lines.error) return lines
+  for (const pattern of lines.values) {
+    try {
+      new RegExp(pattern, 'i')
+    } catch {
+      return { error: `${label}包含无效的正则表达式：${pattern}` }
+    }
+  }
+  return lines
+}
+
+function safeFeatureImagePath(value) {
+  const image = String(value || '').trim().replace(/^\.?\//, '')
+  if (!image || image.length > 181 || image.includes('..') || image.includes('//')) return ''
+  if (!/^assets\/[A-Za-z0-9][A-Za-z0-9._/-]*\.(?:png|jpe?g|webp|avif)$/i.test(image)) return ''
+  return image
+}
+
+function normalizeProductInput(input, options = {}) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return { error: '请求内容格式不正确' }
+  const rawId = String(options.id || input.id || '').trim()
+  const id = rawId.toLowerCase()
+  if (rawId !== id) return { error: '产品 ID 需为小写字母、数字或连字符' }
+  if (!PRODUCT_ID_RE.test(id)) return { error: '产品 ID 需为 1–40 位小写字母、数字或连字符，并以字母或数字开头' }
+  const name = productText(input.name, 60, '产品名称')
+  if (name.error) return name
+  const tagline = productText(input.tagline, 80, '一句话定位')
+  if (tagline.error) return tagline
+  const category = String(input.category || '').trim().toLowerCase()
+  if (!PRODUCT_ID_RE.test(category)) return { error: '分类标识需为 1–40 位小写字母、数字或连字符' }
+  const categoryLabel = productText(input.categoryLabel, 30, '分类名称')
+  if (categoryLabel.error) return categoryLabel
+  const description = productText(input.description, 600, '产品介绍')
+  if (description.error) return description
+  const badge = productText(input.badge, 24, '产品标签', false)
+  if (badge.error) return badge
+  const versionSource = input.versionSource === 'latest' ? 'latest' : 'fixed'
+  if (versionSource === 'latest' && id !== 'dawnstack') {
+    return { error: '只有 Dawnstack 可使用「跟随最新发布」；其他产品请选择固定版本并登记安装包' }
+  }
+  let version = ''
+  if (versionSource === 'fixed') {
+    const v = productText(input.version, 32, '当前版本')
+    if (v.error) return v
+    version = v.value
+  }
+  let order = options.defaultOrder == null ? 100 : Number(options.defaultOrder)
+  if (input.order !== undefined && input.order !== null && input.order !== '') {
+    order = Number(input.order)
+    if (!Number.isInteger(order) || order < 0 || order > 9999) return { error: '排序需为 0–9999 的整数' }
+  }
+  const explicitPatterns = productPatterns(input.downloadMatch, '下载匹配规则')
+  if (explicitPatterns.error) return explicitPatterns
+  const rawChannels = Array.isArray(input.channels) ? input.channels : []
+  if (!rawChannels.length) return { error: '请至少添加一个下载渠道' }
+  if (rawChannels.length > 12) return { error: '下载渠道最多 12 个' }
+  const channels = []
+  const channelIds = new Set()
+  for (let index = 0; index < rawChannels.length; index += 1) {
+    const raw = rawChannels[index]
+    if (!raw || typeof raw !== 'object') return { error: `第 ${index + 1} 个下载渠道格式不正确` }
+    let cid = String(raw.id || raw.os || `channel-${index + 1}`).trim().toLowerCase()
+    if (!PRODUCT_ID_RE.test(cid)) cid = `channel-${index + 1}`
+    if (channelIds.has(cid)) return { error: `下载渠道标识重复：${cid}` }
+    channelIds.add(cid)
+    const osName = PRODUCT_OS_VALUES.has(String(raw.os || '').trim().toLowerCase()) ? String(raw.os).trim().toLowerCase() : 'generic'
+    const cname = productText(raw.name, 40, `第 ${index + 1} 个渠道名称`)
+    if (cname.error) return cname
+    const detail = productText(raw.detail, 100, '渠道说明', false)
+    if (detail.error) return detail
+    const buttonLabel = productText(raw.buttonLabel, 40, '下载按钮文案', false)
+    if (buttonLabel.error) return buttonLabel
+    const channel = { id: cid, os: osName, name: cname.value, detail: detail.value || '', buttonLabel: buttonLabel.value || `下载 ${cname.value}` }
+    if (raw.anchor && /^[a-z][a-z0-9-]{0,39}$/.test(String(raw.anchor))) channel.anchor = String(raw.anchor)
+    if (raw.linkId && /^[A-Za-z][A-Za-z0-9_-]{0,49}$/.test(String(raw.linkId))) channel.linkId = String(raw.linkId)
+    const patterns = productPatterns(raw.patterns, '渠道匹配规则')
+    if (patterns.error) return patterns
+    if (patterns.values.length) channel.patterns = patterns.values
+    if (raw.asset && typeof raw.asset === 'object') {
+      if (versionSource === 'latest') return { error: '跟随最新发布的渠道不需要登记固定安装包，请改用匹配规则' }
+      const tag = String(raw.asset.tag || '').trim()
+      const assetName = safeCatalogAssetName(raw.asset.name)
+      if (!RELEASE_TAG_RE.test(tag)) return { error: `第 ${index + 1} 个渠道的资产版本需形如 v1.0.0（以 v 开头）` }
+      if (!assetName) return { error: `第 ${index + 1} 个渠道的安装包文件名无效（需为安全文件名且为安装包扩展名）` }
+      channel.asset = { tag, name: assetName }
+    } else if (versionSource === 'fixed') {
+      return { error: `固定版本产品需要为「${cname.value}」选择已上传的 Release 版本并填写安装包文件名` }
+    }
+    const sizeLabel = productText(raw.sizeLabel, 24, '安装包大小说明', false)
+    if (sizeLabel.error) return sizeLabel
+    if (sizeLabel.value) channel.sizeLabel = sizeLabel.value
+    if (!channel.asset && !(channel.patterns && channel.patterns.length)) {
+      return { error: `请为「${cname.value}」填写安装包文件名（固定版本）或匹配规则（跟随最新版本）` }
+    }
+    channels.push(channel)
+  }
+  let downloadMatch = explicitPatterns.values
+  if (!downloadMatch.length && versionSource === 'fixed') {
+    downloadMatch = channels.filter((channel) => channel.asset).map((channel) => '^' + channel.asset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')
+  }
+  if (!downloadMatch.length && versionSource === 'latest') {
+    downloadMatch = Array.from(new Set(channels.flatMap((channel) => channel.patterns || [])))
+  }
+  if (!downloadMatch.length) downloadMatch = channels.map((channel) => '^' + channel.asset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')
+  const product = {
+    order,
+    name: name.value,
+    tagline: tagline.value,
+    category,
+    categoryLabel: categoryLabel.value,
+    icon: PRODUCT_ICONS.has(input.icon) ? input.icon : 'box',
+    accent: PRODUCT_ACCENTS.has(input.accent) ? input.accent : 'indigo',
+    featured: !!input.featured,
+    badge: badge.value,
+    description: description.value,
+    versionSource
+  }
+  if (versionSource === 'fixed') product.version = version
+  product.downloadMatch = downloadMatch
+  product.channels = channels
+  const publishedAt = productText(input.publishedAt, 40, '发布日期', false)
+  if (publishedAt.value && !Number.isNaN(Date.parse(publishedAt.value))) product.publishedAt = publishedAt.value
+  if (input.installTip && typeof input.installTip === 'object') {
+    const tipTitle = productText(input.installTip.title, 32, '安装提示标题', false)
+    const steps = productLines(input.installTip.steps, 10, 240, '安装提示步骤')
+    if (steps.error) return steps
+    if (steps.values.length) product.installTip = { title: tipTitle.value || '安装提示', steps: steps.values }
+  }
+  if (input.manual && typeof input.manual === 'object') {
+    const manual = {}
+    const mt = productText(input.manual.title, 80, '手册标题', false)
+    if (mt.error) return mt
+    const mv = productText(input.manual.version, 24, '手册版本', false)
+    if (mv.error) return mv
+    const md = productText(input.manual.description, 500, '手册说明', false)
+    if (md.error) return md
+    if (mt.value) manual.title = mt.value
+    if (mv.value) manual.version = mv.value
+    if (md.value) manual.description = md.value
+    if (input.manual.pages !== undefined && input.manual.pages !== null && input.manual.pages !== '') {
+      const pages = Number(input.manual.pages)
+      if (!Number.isInteger(pages) || pages < 1 || pages > 9999) return { error: '手册页数需为正整数' }
+      manual.pages = pages
+    }
+    const pdf = String(input.manual.pdf || '').trim().replace(/^\.?\//, '')
+    const online = String(input.manual.online || '').trim().replace(/^\.?\//, '')
+    if (pdf) {
+      if (!/^manual\/[A-Za-z0-9][A-Za-z0-9._/-]*\.pdf$/i.test(pdf) || pdf.includes('..') || pdf.includes('//')) {
+        return { error: '手册 PDF 路径需为 manual/ 目录下的相对路径，例如 manual/your-product-manual-v1.0.0.pdf' }
+      }
+      manual.pdf = pdf
+    }
+    if (online) {
+      const validOnline = id === 'dawnstack' ? online === 'manual/' : /^manual\/[a-z0-9][a-z0-9-]*\/(?:index\.html)?$/.test(online)
+      if (!validOnline) return { error: id === 'dawnstack' ? 'Dawnstack 在线手册路径仅支持 manual/' : '在线手册需位于独立目录，例如 manual/your-product/（可带 index.html）' }
+      manual.online = online
+    }
+    if (!manual.pdf && !manual.online) return { error: '请至少填写手册 PDF 路径或在线手册路径，二者都没有时请不要开启手册' }
+    for (const key of ['coverSeries', 'coverName', 'coverTitle']) {
+      const v = productText(input.manual[key], 60, '手册封面文案', false)
+      if (v.error) return v
+      if (v.value) manual[key] = v.value
+    }
+    if (PRODUCT_ACCENTS.has(input.manual.theme)) manual.theme = input.manual.theme
+    product.manual = manual
+  }
+  if (input.features && typeof input.features === 'object') {
+    const ft = productText(input.features.title, 80, '功能简介标题', false)
+    if (ft.error) return ft
+    const fi = productText(input.features.intro, 500, '功能简介说明', false)
+    if (fi.error) return fi
+    const rawItems = Array.isArray(input.features.items) ? input.features.items : []
+    if (rawItems.length > 8) return { error: '功能简介最多 8 项图文内容' }
+    const featureItems = []
+    for (let index = 0; index < rawItems.length; index += 1) {
+      const raw = rawItems[index]
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: `第 ${index + 1} 项功能简介格式不正确` }
+      const itemTitle = productText(raw.title, 60, `第 ${index + 1} 项功能标题`)
+      if (itemTitle.error) return itemTitle
+      const itemDescription = productText(raw.description, 320, `第 ${index + 1} 项功能说明`)
+      if (itemDescription.error) return itemDescription
+      const image = safeFeatureImagePath(raw.image)
+      if (!image) return { error: `第 ${index + 1} 项功能简介图片需为 assets/ 下的安全图片路径（png / jpg / webp / avif）` }
+      const alt = productText(raw.alt, 120, `第 ${index + 1} 项图片说明`, false)
+      if (alt.error) return alt
+      featureItems.push({
+        title: itemTitle.value,
+        description: itemDescription.value,
+        image,
+        alt: alt.value || itemTitle.value
+      })
+    }
+    if (featureItems.length) {
+      product.features = { title: ft.value || `${name.value} 核心功能`, intro: fi.value, items: featureItems }
+    } else if (ft.value || fi.value) {
+      return { error: '已填写功能简介标题或说明，请至少添加一项图文功能，或关闭功能简介' }
+    }
+  }
+  return { product, id }
+}
+
+function nonProductFields(product) {
+  const payload = { ...product }
+  for (const key of ['id', 'order', 'status', 'createdAt', 'updatedAt']) delete payload[key]
+  return payload
+}
+
+async function adminProductList(env) {
+  const all = await readProductRecords(env)
+  const categories = await readCategoryRecords(env)
+  return {
+    ok: true,
+    products: all,
+    categories,
+    total: all.length,
+    activeCount: all.filter((product) => product.status === 'active').length,
+    inactiveCount: all.filter((product) => product.status !== 'active').length,
+    generatedAt: new Date().toISOString()
+  }
+}
+
+async function ensureProductCategory(db, id, label) {
+  const existing = dbRows(await db.prepare('SELECT sort_order FROM download_categories WHERE id = ?').bind(id).all())
+  const order = existing.length ? Number(existing[0].sort_order) || 100 : Number((dbRows(await db.prepare('SELECT MAX(sort_order) AS max_order FROM download_categories').all())[0] || {}).max_order || 0) + 1
+  await db
+    .prepare('INSERT INTO download_categories (id, label, sort_order) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET label = excluded.label')
+    .bind(id, label, order)
+    .run()
+}
+
+async function getAdminProduct(db, id) {
+  const rows = dbRows(await db.prepare('SELECT ' + PRODUCT_SELECT_COLUMNS + ' FROM download_products WHERE id = ?').bind(id).all())
+  if (!rows.length) return null
+  const row = rows[0]
+  return {
+    ...JSON.parse(String(row.payload || '{}')),
+    id: String(row.id),
+    order: Number(row.sort_order) || 0,
+    status: row.status === 'active' ? 'active' : 'inactive',
+    createdAt: String(row.created_at || ''),
+    updatedAt: String(row.updated_at || '')
+  }
+}
+
+async function handleAdminProducts(request, env, url) {
+  const db = env.DOWNLOAD_STATS
+  const path = url.pathname
+  if (path === '/api/admin/products') {
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      return apiJson(await adminProductList(env))
+    }
+    if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+    const body = await readJsonBody(request)
+    const existing = await readProductRecords(env)
+    const nextOrder = existing.reduce((max, product) => Math.max(max, Number(product.order) || 0), 0) + 1
+    const valid = normalizeProductInput(body, { defaultOrder: nextOrder })
+    if (valid.error) return apiJson({ ok: false, error: valid.error }, 400)
+    if (existing.some((product) => product.id === valid.id)) return apiJson({ ok: false, error: `产品 ID「${valid.id}」已存在，请换一个` }, 409)
+    if (existing.some((product) => product.name.toLowerCase() === valid.product.name.toLowerCase())) {
+      return apiJson({ ok: false, error: `产品名称「${valid.product.name}」已存在` }, 409)
+    }
+    if (valid.product.versionSource === 'latest' && existing.some((product) => product.versionSource === 'latest')) {
+      return apiJson({ ok: false, error: '同一时间只能有一个产品跟随 Dawnstack 最新发布，请选择固定版本' }, 409)
+    }
+    const status = body && body.status === 'inactive' ? 'inactive' : 'active'
+    const now = new Date().toISOString()
+    await ensureProductCategory(db, valid.product.category, valid.product.categoryLabel)
+    await db
+      .prepare('INSERT INTO download_products (id, payload, status, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(valid.id, JSON.stringify(nonProductFields(valid.product)), status, Number(valid.product.order), now, now)
+      .run()
+    return apiJson({ ok: true, product: await getAdminProduct(db, valid.id) }, 201)
+  }
+  const statusMatch = /^\/api\/admin\/products\/([a-z0-9-]+)\/status$/.exec(path)
+  if (statusMatch) {
+    if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+    const body = await readJsonBody(request)
+    const status = String((body && body.status) || '')
+    if (!PRODUCT_STATUSES.has(status)) return apiJson({ ok: false, error: '状态只能为 active（上架）或 inactive（下架）' }, 400)
+    const current = await getAdminProduct(db, statusMatch[1])
+    if (!current) return apiJson({ ok: false, error: '产品不存在或已被删除' }, 404)
+    await db.prepare('UPDATE download_products SET status = ?, updated_at = ? WHERE id = ?').bind(status, new Date().toISOString(), statusMatch[1]).run()
+    return apiJson({ ok: true, product: await getAdminProduct(db, statusMatch[1]) })
+  }
+  const productMatch = /^\/api\/admin\/products\/([a-z0-9-]+)$/.exec(path)
+  if (!productMatch) return apiJson({ ok: false, error: 'Not Found' }, 404)
+  const id = productMatch[1]
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const product = await getAdminProduct(db, id)
+    return product ? apiJson({ ok: true, product }) : apiJson({ ok: false, error: '产品不存在或已被删除' }, 404)
+  }
+  const current = await getAdminProduct(db, id)
+  if (!current) return apiJson({ ok: false, error: '产品不存在或已被删除' }, 404)
+  if (request.method === 'DELETE') {
+    await db.prepare('DELETE FROM download_products WHERE id = ?').bind(id).run()
+    return apiJson({ ok: true, deletedId: id, deletedName: current.name })
+  }
+  if (request.method !== 'PUT') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+  const body = await readJsonBody(request)
+  if (body && body.id && String(body.id).trim().toLowerCase() !== id) return apiJson({ ok: false, error: '产品 ID 不可修改' }, 400)
+  const others = (await readProductRecords(env)).filter((product) => product.id !== id)
+  const valid = normalizeProductInput(body, { id, defaultOrder: current.order })
+  if (valid.error) return apiJson({ ok: false, error: valid.error }, 400)
+  if (others.some((product) => product.name.toLowerCase() === valid.product.name.toLowerCase())) {
+    return apiJson({ ok: false, error: `产品名称「${valid.product.name}」已存在` }, 409)
+  }
+  if (valid.product.versionSource === 'latest' && current.versionSource !== 'latest' && others.some((product) => product.versionSource === 'latest')) {
+    return apiJson({ ok: false, error: '同一时间只能有一个产品跟随 Dawnstack 最新发布，请选择固定版本' }, 409)
+  }
+  const now = new Date().toISOString()
+  await ensureProductCategory(db, valid.product.category, valid.product.categoryLabel)
+  await db
+    .prepare('UPDATE download_products SET payload = ?, sort_order = ?, updated_at = ? WHERE id = ?')
+    .bind(JSON.stringify(nonProductFields(valid.product)), Number(valid.product.order), now, id)
+    .run()
+  return apiJson({ ok: true, product: await getAdminProduct(db, id) })
+}
+
+function beijingDayKey(value) {
+  const timestamp = Date.parse(String(value || ''))
+  if (!Number.isFinite(timestamp)) return ''
+  return new Date(timestamp + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+
+/** 后台运营管理「数据统计」：一次返回注册用户、留言、下载与产品维护四个维度的聚合结果。 */
+async function adminAnalyticsData(env) {
+  const db = env.DOWNLOAD_STATS
+  const products = await readProductRecords(env)
+  const now = new Date()
+  const userRows = dbRows(await db.prepare('SELECT created_at FROM download_users').all())
+
+  const today = beijingDayKey(now.toISOString())
+  const trend = []
+  for (let offset = 13; offset >= 0; offset -= 1) {
+    const date = new Date(Date.parse(today + 'T00:00:00.000Z') - offset * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    trend.push({ date, count: 0 })
+  }
+  const trendByDate = new Map(trend.map((day) => [day.date, day]))
+  for (const row of userRows) {
+    const bucket = trendByDate.get(beijingDayKey(row && row.created_at))
+    if (bucket) bucket.count += 1
+  }
+  const last7Days = trend.slice(-7).reduce((sum, day) => sum + day.count, 0)
+
+  const messageRows = dbRows(await db.prepare('SELECT kind, status, hidden_at FROM download_messages').all())
+  let pending = 0
+  let replied = 0
+  let publicCount = 0
+  let hiddenCount = 0
+  let userHiddenCount = 0
+  let userMessageTotal = 0
+  for (const row of messageRows) {
+    const kind = row && row.kind === 'admin' ? 'admin' : 'user'
+    const hidden = !!String((row && row.hidden_at) || '')
+    if (kind === 'user') {
+      userMessageTotal += 1
+      if (hidden) userHiddenCount += 1
+    }
+    if (hidden) hiddenCount += 1
+    else if (kind === 'admin') publicCount += 1
+    else if (row && row.status === 'replied') replied += 1
+    else pending += 1
+  }
+  const messageCategories = [
+    { id: 'pending', label: '待回复', count: pending },
+    { id: 'replied', label: '已回复', count: replied },
+    { id: 'hidden', label: '已屏蔽', count: userHiddenCount }
+  ]
+
+  const countRows = dbRows(await db.prepare('SELECT tag, name, downloads FROM download_counts WHERE downloads > 0').all())
+  const countableAssets = await catalogAssets(env)
+  const assetCounts = countRows
+    .map((row) => ({ tag: String((row && row.tag) || ''), name: String((row && row.name) || ''), downloads: Math.max(0, Number(row && row.downloads) || 0) }))
+    .filter((row) => row.downloads > 0 && isCountableInstaller(row.name, countableAssets))
+  const totalDownloads = assetCounts.reduce((sum, row) => sum + row.downloads, 0)
+  const productDownloads = products
+    .map((product, order) => ({
+      id: String(product.id),
+      name: String(product.name || product.id),
+      accent: PRODUCT_ACCENTS.has(product.accent) ? product.accent : 'indigo',
+      status: product.status,
+      order,
+      downloads: assetCounts.reduce((sum, row) => sum + (productMatchesAsset(product, row.name) ? row.downloads : 0), 0)
+    }))
+    .sort((a, b) => b.downloads - a.downloads || a.order - b.order)
+    .map(({ order, ...product }) => product)
+  const assignedDownloads = products.reduce((sum, product) => {
+    const value = assetCounts.reduce((subtotal, row) => subtotal + (productMatchesAsset(product, row.name) ? row.downloads : 0), 0)
+    return sum + value
+  }, 0)
+  const eventsResult = await db.prepare('SELECT COUNT(*) AS total FROM download_events').all()
+  const eventCount = dbRows(eventsResult)[0] || {}
+
+  const activeCount = products.filter((product) => product.status === 'active').length
+  const withChannels = products.filter((product) => Array.isArray(product.channels) && product.channels.length > 0).length
+  const withManual = products.filter((product) => product.manual && (product.manual.pdf || product.manual.online)).length
+  const withFeatures = products.filter((product) => product.features && Array.isArray(product.features.items) && product.features.items.length > 0).length
+  return {
+    ok: true,
+    generatedAt: now.toISOString(),
+    users: {
+      total: userRows.length,
+      today: trend[trend.length - 1].count,
+      last7Days,
+      trend
+    },
+    messages: {
+      total: userMessageTotal,
+      allTotal: messageRows.length,
+      userTotal: userMessageTotal,
+      pending,
+      replied,
+      publicCount,
+      hiddenCount,
+      userHiddenCount,
+      categories: messageCategories
+    },
+    downloads: {
+      total: totalDownloads,
+      eventsTotal: Math.max(0, Number(eventCount.total) || 0),
+      unmatched: Math.max(0, totalDownloads - assignedDownloads),
+      products: productDownloads
+    },
+    products: {
+      total: products.length,
+      activeCount,
+      inactiveCount: Math.max(0, products.length - activeCount),
+      activeRate: products.length ? Math.round((activeCount / products.length) * 100) : 0,
+      withChannels,
+      withManual,
+      withFeatures
+    }
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -907,6 +1509,13 @@ async function handleAdmin(request, env, url) {
   if (!adminAuthorized(request, env)) return apiJson({ ok: false, error: '未授权：管理凭据无效或未配置' }, 401, { 'WWW-Authenticate': 'Bearer' })
   if (!db || typeof db.prepare !== 'function') return apiJson({ ok: false, error: '统计服务暂时不可用' }, 503)
   try {
+    if (url.pathname === '/api/admin/analytics') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      return apiJson(await adminAnalyticsData(env))
+    }
+    if (url.pathname === '/api/admin/products' || url.pathname.startsWith('/api/admin/products/')) {
+      return await handleAdminProducts(request, env, url)
+    }
     const moderationMatch = /^\/api\/admin\/messages\/(\d+)\/moderation$/.exec(url.pathname)
     if (moderationMatch) {
       if (request.method !== 'POST') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
@@ -1087,6 +1696,19 @@ export default {
     if (url.pathname.startsWith('/api/auth/')) return handleAuth(request, env, url)
     if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url)
     if (url.pathname === '/api/messages') return handleMessages(request, env, url)
+    if (url.pathname === '/api/catalog') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
+      if (requireLogin) {
+        const viewer = await getSessionUser(request, env)
+        if (!viewer && !adminAuthorized(request, env)) return apiJson({ ok: false, code: 'AUTH_REQUIRED', error: '请先注册并登录后查看产品目录' }, 401)
+      }
+      try {
+        return apiJson(await publicCatalogData(env))
+      } catch (e) {
+        console.warn('[download-catalog] query failed:', e instanceof Error ? e.message : String(e))
+        return apiJson({ ok: false, error: '产品目录暂时不可用，请稍后重试' }, 503)
+      }
+    }
     // 下载站的所有版本、安装包、下载统计信息只对已注册并登录的用户开放。
     if (requireLogin && ['/api/latest', '/api/releases', '/api/release-status', '/api/download-stats'].includes(url.pathname)) {
       const viewer = await getSessionUser(request, env)
@@ -1128,15 +1750,17 @@ export default {
     if (url.pathname === '/api/download-stats') {
       if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse('Method Not Allowed', 405)
       try {
-        return statsResponse(await downloadStats(env, await catalogAssets(env, url.origin)))
+        return statsResponse(await downloadStats(env, await catalogAssets(env)))
       } catch (e) {
         console.warn('[download-stats] query failed:', e instanceof Error ? e.message : String(e))
         return errorResponse('下载统计暂时不可用，请稍后重试', 502)
       }
     }
 
-    const isProtectedDownload = url.pathname.startsWith('/dl/') || url.pathname.startsWith('/manual/')
+    const isProtectedDownload = url.pathname.startsWith('/dl/') || url.pathname === '/manual' || url.pathname.startsWith('/manual/')
     if (!isProtectedDownload) {
+      // 产品目录已迁移到 D1；明确拒绝旧静态目录，避免 CDN 缓存的旧 catalog.json 继续被旧脚本读取。
+      if (url.pathname === '/catalog.json') return errorResponse('Not Found', 404)
       return env.ASSETS.fetch(request)
     }
 
@@ -1157,7 +1781,20 @@ export default {
       }
     }
 
-    if (!url.pathname.startsWith('/dl/')) return env.ASSETS.fetch(request)
+    let catalogRows = null
+    try {
+      catalogRows = await readProductRecords(env)
+    } catch (e) {
+      console.warn('[download-catalog] gate lookup failed:', e instanceof Error ? e.message : String(e))
+      return errorResponse('产品目录服务暂时不可用，请稍后重试', 503)
+    }
+
+    if (url.pathname === '/manual' || url.pathname.startsWith('/manual/')) {
+      const manualPath = url.pathname === '/manual' ? '/manual/' : url.pathname
+      const owners = manualOwners(manualPath, catalogRows)
+      if (!owners.some((product) => product.status === 'active')) return errorResponse('Not Found', 404)
+      return env.ASSETS.fetch(request)
+    }
 
     const segments = url.pathname.slice('/dl/'.length).split('/')
     let tag = 'latest'
@@ -1174,9 +1811,16 @@ export default {
     } catch {
       return errorResponse('Bad Request', 400)
     }
-    const extraAssets = await catalogAssets(env, url.origin)
-    if (!canProxyFile(name, extraAssets)) return errorResponse('Not Found', 404)
     if (tag !== 'latest' && !RELEASE_TAG_RE.test(tag)) return errorResponse('Not Found', 404)
+    const safeName = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,180}$/.test(name) && !name.includes('/') && !name.includes('\\') && !name.includes('..')
+    if (!safeName) return errorResponse('Not Found', 404)
+    const owners = owningProductsForAsset(name, catalogRows)
+    const activeOwner = owners.some((product) => product.status === 'active')
+    const activeDawnstack = catalogRows.some((product) => product.status === 'active' && product.versionSource === 'latest')
+    if (!activeOwner && !(PUBLISHED_EXTRAS.has(name.toLowerCase()) && activeDawnstack)) {
+      return errorResponse('Not Found', 404)
+    }
+    const extraAssets = await catalogAssets(env)
 
     const resolved = await resolveAsset(tag, name, token)
     if (!resolved) return errorResponse('Not Found', 404)
