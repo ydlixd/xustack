@@ -50,6 +50,13 @@
 
 管理接口的错误约定：未授权返回 `401`；非法产品 ID、空渠道、非法正则、缺少固定版本资产、无效手册路径等返回 `400`；产品 ID 或名称重复返回 `409`；不存在返回 `404`。只有 `dawnstack` 可以使用 `versionSource: "latest"`，其他产品必须使用 `fixed` 并登记 `asset.tag` 与 `asset.name`。
 
+### 码盾 CodeGuard 更新日志（add by ydlixd 20261222）
+
+- `GET /api/releases?product=codeguard`：登录用户或 Bearer 管理凭据可读；只返回带 `CodeGuard-<版本>-<windows-x64|linux-x64|kylin-v10-arm64>.zip` 安装包的 GitHub Release，安装包与 `SHA256SUMS.txt` 统一映射为站内 `/dl/<tag>/<文件名>` 下载路径，不返回仓库或上游地址。
+- 页面入口：`changelog.html?product=codeguard`（码盾 CodeGuard 产品卡片「版本记录」），页面顶部可在 Dawnstack 与码盾 CodeGuard 之间切换；不带 `product` 参数的 `changelog.html` 仍展示 Dawnstack 更新日志。
+- 码盾 CodeGuard 与 Dawnstack 共用 `ydlixd/xustack` 的 GitHub Release 仓库；CodeGuard 发布时设置 `make_latest=false`，不会改变 Dawnstack 的 `/api/latest` 与 `/api/releases`。
+- 门户 `codeguard` 产品的版本、三平台下载渠道与 `downloadMatch` 由 code-review-java 仓库的发布流水线通过 `PUT /api/admin/products/codeguard` 维护（版本标签形如 `v2.1.1`）。
+
 ### 管理端数据统计接口
 
 `GET /api/admin/analytics`（`Authorization: Bearer <DOWNLOAD_ADMIN_TOKEN>`，仅 `GET` / `HEAD`）返回后台运营管理「数据统计」页面使用的聚合数据，不包含用户邮箱、昵称、留言正文或下载明细：
