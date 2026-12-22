@@ -1,15 +1,14 @@
 (function () {
   'use strict'
 
-  // 官方 Cloudflare 站点使用同源 API；旧 GitHub Pages 镜像也指向官方接口，不再直连 GitHub。
-  var SITE = /(^|\.)xustack-download\.pages\.dev$/i.test(location.hostname)
+  // 官方 Cloudflare 站点与本地 wrangler 预览使用同源 API；旧 GitHub Pages 镜像也指向官方接口，不再直连 GitHub。
+  var SITE = /(^|\.)xustack-download\.pages\.dev$/i.test(location.hostname) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
     ? location.origin
     : 'https://xustack-download.pages.dev'
   var API = SITE + '/api/latest'
-  var RELEASES_API = SITE + '/api/releases'
   var DOWNLOAD_STATS_API = SITE + '/api/download-stats'
-  var CATALOG_URL = new URL('catalog.json', location.href).toString()
-  var HISTORY_PAGE_SIZE = 5
+  // 产品目录来自服务端 D1：Release Console「产品维护」节点的新增 / 上下架 / 删除会立即反映到门户。
+  var CATALOG_URL = SITE + '/api/catalog'
   var ACCENTS = ['indigo', 'coral', 'teal', 'amber', 'plum']
 
   var state = {
@@ -18,10 +17,6 @@
     release: null,
     latestLoaded: false,
     latestError: false,
-    releases: [],
-    releasesLoaded: false,
-    releasesError: false,
-    historyExpanded: false,
     stats: null,
     statsLoaded: false,
     statsFingerprint: '',
@@ -39,6 +34,8 @@
   var authMode = 'login'
   var pendingDownload = ''
   var authBusy = false
+  var passwordSubmitting = false
+  var passwordChanged = false
   var siteDataLoaded = false
   var statsLoading = false
   var messageSubmitting = false
@@ -69,12 +66,11 @@
   var publicListEl = document.getElementById('publicList')
   var publicCountEl = document.getElementById('publicCount')
   var communityQrEl = document.getElementById('communityQr')
-  var historyListEl = document.getElementById('historyList')
-  var historyCountEl = document.getElementById('historyCount')
-  var upcomingBarEl = document.getElementById('upcomingBar')
   var authBackdropEl = document.getElementById('authBackdrop')
   var authDialogEl = authBackdropEl.querySelector('.auth-dialog')
   var authErrorEl = document.getElementById('authError')
+  var passwordBackdropEl = document.getElementById('passwordBackdrop')
+  var passwordDialogEl = passwordBackdropEl ? passwordBackdropEl.querySelector('.password-dialog') : null
   var yearEl = document.getElementById('year')
   if (yearEl) yearEl.textContent = new Date().getFullYear()
 
@@ -226,7 +222,13 @@
   }
 
   function allProducts() {
-    return state.catalog && Array.isArray(state.catalog.products) ? state.catalog.products.slice() : []
+    return state.catalog && Array.isArray(state.catalog.products)
+      ? state.catalog.products.filter(function (product) { return product && product.status !== 'inactive' })
+      : []
+  }
+
+  function hasLatestProduct() {
+    return allProducts().some(function (product) { return product.versionSource === 'latest' })
   }
 
   function recommendedSort(a, b) {
@@ -424,13 +426,16 @@
     var channels = Array.isArray(product.channels) ? product.channels : []
     var cardId = product.id === 'codeguard' ? 'codeguard' : 'product-' + product.id
     var links = []
+    if (product.features && Array.isArray(product.features.items) && product.features.items.length) {
+      links.push('<a class="product-link" href="features.html?product=' + encodeURIComponent(product.id) + '">功能简介' + ICON_ARROW_UP_RIGHT + '</a>')
+    }
     if (product.manual && (product.manual.online || product.manual.pdf)) {
       var manualHref = product.manual.online || product.manual.pdf
       var manualAttrs = product.manual.online ? '' : ' target="_blank" rel="noopener" title="查看 PDF 格式使用手册"'
       links.push('<a class="product-link" href="' + escapeHtml(manualHref) + '"' + manualAttrs + '>使用手册' + ICON_ARROW_UP_RIGHT + '</a>')
     }
     if (product.versionSource === 'latest') {
-      links.push('<a class="product-link" href="#history">版本记录' + ICON_ARROW_UP_RIGHT + '</a>')
+      links.push('<a class="product-link" href="changelog.html">版本记录' + ICON_ARROW_UP_RIGHT + '</a>')
     }
     if (!links.length) {
       links.push('<a class="product-link" href="#trust">下载保障' + ICON_ARROW_UP_RIGHT + '</a>')
@@ -598,7 +603,6 @@
         productGridEl.innerHTML = catalogStateHtml(STATE_ICON_EMPTY, '正在上架产品…', '正在从产品目录同步本页内容。', '', '')
         resultSummaryEl.textContent = '正在读取产品目录…'
       }
-      if (upcomingBarEl) upcomingBarEl.classList.add('hidden')
       return
     }
 
@@ -607,13 +611,11 @@
     if (!state.catalog.products || state.catalog.products.length === 0) {
       productGridEl.innerHTML = catalogStateHtml(STATE_ICON_EMPTY, '首批产品正在准备中', '产品上架后会第一时间出现在这里。', '', '')
       resultSummaryEl.textContent = '暂无在架产品'
-      if (upcomingBarEl) upcomingBarEl.classList.add('hidden')
       return
     }
     if (!products.length) {
       productGridEl.innerHTML = catalogStateHtml(STATE_ICON_SEARCH, '没有找到匹配的产品', '试试更短的关键词，或者切换到「全部产品」查看完整目录。', '清除筛选条件', 'clear-filters')
       resultSummaryEl.innerHTML = '找到 <b>0</b> 款产品'
-      if (upcomingBarEl) upcomingBarEl.classList.add('hidden')
       return
     }
 
@@ -624,7 +626,6 @@
     } else {
       resultSummaryEl.innerHTML = '共 <b>' + products.length + '</b> 款在架产品'
     }
-    if (upcomingBarEl) upcomingBarEl.classList.toggle('hidden', filtering)
   }
 
   function renderManual() {
@@ -758,33 +759,6 @@
       (buttons ? '<div class="release-downloads">' + buttons + '</div>' : '') +
       (notes ? '<details class="release-notes"><summary>查看更新说明</summary><pre>' + escapeHtml(notes) + '</pre></details>' : '') +
     '</article>'
-  }
-
-  function renderHistory() {
-    if (!historyListEl) return
-    if (historyCountEl) {
-      historyCountEl.textContent = state.releasesLoaded ? formatCount(state.releases.length) : '—'
-    }
-    if (!state.releasesLoaded) {
-      historyListEl.innerHTML = '<div class="release-empty"><b>正在整理版本记录…</b>已发布的安装包与更新说明会显示在这里。</div>'
-      return
-    }
-    if (state.releasesError && state.releases.length === 0) {
-      historyListEl.innerHTML = '<div class="release-empty"><b>版本记录暂时不可用</b>网络或服务暂时开小差了，可以稍后重试。<br><button type="button" class="btn btn-secondary" data-action="retry-releases">重新加载版本记录</button></div>'
-      return
-    }
-    if (state.releases.length === 0) {
-      historyListEl.innerHTML = '<div class="release-empty"><b>暂无已发布的版本</b>新的版本发布后，安装包和更新说明会自动出现在这里。</div>'
-      return
-    }
-    var shown = state.historyExpanded ? state.releases : state.releases.slice(0, HISTORY_PAGE_SIZE)
-    var html = shown.map(function (item, index) { return releaseItemHtml(item, index === 0) }).join('')
-    if (state.releases.length > HISTORY_PAGE_SIZE) {
-      var remaining = state.releases.length - HISTORY_PAGE_SIZE
-      html += '<button type="button" class="history-more" data-action="toggle-history">' +
-        (state.historyExpanded ? '收起较早的版本' : '展开其余 ' + remaining + ' 个版本') + '</button>'
-    }
-    historyListEl.innerHTML = html
   }
 
   // ------------------------------------------------------------------------
@@ -956,30 +930,62 @@
     })
   }
 
-  function loadCatalog() {
-    state.catalogError = false
-    renderProducts()
+  function loadCatalog(options) {
+    var background = !!(options && options.background)
+    if (!background) {
+      state.catalogError = false
+      renderProducts()
+    }
     return fetchJson(CATALOG_URL)
       .then(function (data) {
-        if (!data || !Array.isArray(data.products) || !data.products.length) throw new Error('Invalid product catalog')
-        state.catalog = data
+        if (!data || data.ok === false || !Array.isArray(data.products)) throw new Error('Invalid product catalog')
+        state.catalog = {
+          schemaVersion: data.schemaVersion || 2,
+          categories: Array.isArray(data.categories) ? data.categories : [],
+          products: data.products,
+          updatedAt: data.updatedAt || ''
+        }
         state.catalogError = false
+        if (!hasLatestProduct()) {
+          state.release = null
+          state.latestLoaded = false
+          state.latestError = false
+        }
+        updateReleaseNavVisibility()
         renderCategoryFilters()
         renderHeroStage()
         updateHeroStats()
         renderProducts()
         renderManual()
-        restoreHashTarget()
+        if (hasLatestProduct() && !state.latestLoaded) loadReleaseDataForActiveProducts()
+        if (!background) restoreHashTarget()
       })
       .catch(function () {
+        // 后台定时刷新失败时保留上一份可用目录，避免用户正在浏览时整页消失。
+        if (background && state.catalog) return
         state.catalog = null
         state.catalogError = true
+        updateReleaseNavVisibility()
         renderCategoryFilters()
         renderHeroStage()
         updateHeroStats()
         renderProducts()
         renderManual()
       })
+  }
+
+  // 更新日志与版本记录只属于仍在架的 Dawnstack；下架或删除后隐藏首页入口，独立更新日志页会显示不可用状态。
+  function updateReleaseNavVisibility() {
+    var visible = !!state.catalog && hasLatestProduct()
+    Array.prototype.forEach.call(document.querySelectorAll('[data-requires-latest]'), function (el) {
+      el.classList.toggle('hidden', !visible)
+    })
+  }
+
+  // /api/latest 仅用于跟随 Dawnstack 最新发布的产品；固定版本的其余产品不请求发布接口。
+  function loadReleaseDataForActiveProducts() {
+    if (!hasLatestProduct()) return
+    loadLatest()
   }
 
   function loadLatest() {
@@ -989,39 +995,13 @@
         state.latestError = !state.release
         state.latestLoaded = true
         renderProducts()
-        var shaLink = document.getElementById('shaLink')
-        if (shaLink) {
-          if (state.release && state.release.checksum && state.release.checksum.download) {
-            shaLink.href = SITE + state.release.checksum.download
-            shaLink.classList.remove('hidden')
-          } else {
-            shaLink.classList.add('hidden')
-          }
-        }
         restoreHashTarget()
       })
       .catch(function () {
-        state.release = null
-        state.latestError = true
-        state.latestLoaded = true
-        renderProducts()
-      })
-  }
-
-  function loadReleases() {
-    return fetchJson(RELEASES_API)
-      .then(function (data) {
-        state.releases = data && Array.isArray(data.releases) ? data.releases : []
-        state.releasesError = false
-        state.releasesLoaded = true
-        renderHistory()
-        restoreHashTarget()
-      })
-      .catch(function () {
-        state.releases = []
-        state.releasesError = true
-        state.releasesLoaded = true
-        renderHistory()
+    state.release = null
+    state.latestError = true
+    state.latestLoaded = true
+    renderProducts()
       })
   }
 
@@ -1034,7 +1014,6 @@
     state.statsFingerprint = fingerprint
     updateHeroStats()
     renderProducts()
-    renderHistory()
   }
 
   function loadDownloadStats() {
@@ -1068,9 +1047,9 @@
   function ensureSiteDataLoaded() {
     if (siteDataLoaded || !currentUser) return
     siteDataLoaded = true
-    loadCatalog()
-    loadLatest()
-    loadReleases()
+    var catalogRequest = loadCatalog()
+    // 只有当前目录中有跟随最新发布的产品时，才加载 Dawnstack 的发布历史与校验文件。
+    if (catalogRequest && typeof catalogRequest.then === 'function') catalogRequest.then(loadReleaseDataForActiveProducts)
     loadDownloadStats()
     loadMessages()
   }
@@ -1081,10 +1060,6 @@
     state.release = null
     state.latestLoaded = false
     state.latestError = false
-    state.releases = []
-    state.releasesLoaded = false
-    state.releasesError = false
-    state.historyExpanded = false
     state.stats = null
     state.statsLoaded = false
     state.statsFingerprint = ''
@@ -1101,10 +1076,8 @@
     updateHeroStats()
     renderProducts()
     renderManual()
-    renderHistory()
+    updateReleaseNavVisibility()
     resetMessagesState()
-    var shaLink = document.getElementById('shaLink')
-    if (shaLink) shaLink.classList.add('hidden')
   }
 
   // ------------------------------------------------------------------------
@@ -1117,6 +1090,8 @@
       var u = new URL(String(value), location.origin)
       if (u.origin !== SITE && u.origin !== location.origin) return ''
       if (/^\/dl\//.test(u.pathname) || u.pathname.indexOf('/manual/') === 0) return u.pathname + u.search
+      if (u.pathname === '/features' || u.pathname === '/features.html') return u.pathname + u.search
+      if (u.pathname === '/changelog' || u.pathname === '/changelog.html') return u.pathname + u.search
     } catch (e) {
       // Ignore malformed redirect values.
     }
@@ -1180,15 +1155,183 @@
     if (currentUser) {
       var name = currentUser.nickname || currentUser.email || '用户'
       area.innerHTML =
-        '<span class="account-user" title="' + escapeHtml(currentUser.email || '') + '"><i>' +
-          escapeHtml(name.slice(0, 1).toUpperCase()) + '</i><b>' + escapeHtml(name) + '</b></span>' +
-        '<button type="button" class="account-logout" id="accountLogoutBtn">退出</button>'
+        '<div class="account-menu-wrap">' +
+          '<button type="button" class="account-trigger" id="accountMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">' +
+            '<span class="account-user" title="' + escapeHtml(currentUser.email || '') + '"><i>' +
+              escapeHtml(name.slice(0, 1).toUpperCase()) + '</i><b>' + escapeHtml(name) + '</b></span>' +
+            '<svg class="account-caret" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>' +
+          '</button>' +
+          '<div class="account-menu hidden" id="accountMenu" role="menu" aria-labelledby="accountMenuBtn">' +
+            '<button type="button" class="account-menu-item" id="accountChangePasswordBtn" role="menuitem">' +
+              '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15.5" r="3.5"/><path d="m10.7 13.2 8.3-8.3m-3.2.1 3.1 3.1m-6 0 2.5 2.5"/></svg>' +
+              '修改密码' +
+            '</button>' +
+            '<button type="button" class="account-menu-item is-danger" id="accountLogoutBtn" role="menuitem">' +
+              '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10"/><path d="m14 8 4 4-4 4m4-4H9"/></svg>' +
+              '退出登录' +
+            '</button>' +
+          '</div>' +
+        '</div>'
+      document.getElementById('accountMenuBtn').onclick = function (event) {
+        event.stopPropagation()
+        toggleAccountMenu()
+      }
+      document.getElementById('accountChangePasswordBtn').onclick = function () {
+        closeAccountMenu()
+        openPasswordDialog()
+      }
       document.getElementById('accountLogoutBtn').onclick = handleLogout
     } else {
       area.innerHTML = '<button type="button" class="account-login" id="accountLoginBtn">注册 / 登录</button>'
       document.getElementById('accountLoginBtn').onclick = function () { openAuth('login') }
     }
   }
+
+  function closeAccountMenu() {
+    var menu = document.getElementById('accountMenu')
+    var trigger = document.getElementById('accountMenuBtn')
+    if (menu) menu.classList.add('hidden')
+    if (trigger) trigger.setAttribute('aria-expanded', 'false')
+  }
+
+  function toggleAccountMenu() {
+    var menu = document.getElementById('accountMenu')
+    var trigger = document.getElementById('accountMenuBtn')
+    if (!menu || !trigger) return
+    var opening = menu.classList.contains('hidden')
+    menu.classList.toggle('hidden', !opening)
+    trigger.setAttribute('aria-expanded', String(opening))
+  }
+
+  document.addEventListener('click', function (event) {
+    if (!event.target || !event.target.closest || !event.target.closest('.account-menu-wrap')) closeAccountMenu()
+  })
+
+  function setPasswordMessage(type, text) {
+    var errorEl = document.getElementById('passwordError')
+    var successEl = document.getElementById('passwordSuccess')
+    if (errorEl) {
+      errorEl.textContent = type === 'error' ? text : ''
+      errorEl.classList.toggle('hidden', type !== 'error')
+    }
+    if (successEl) {
+      successEl.textContent = type === 'success' ? text : ''
+      successEl.classList.toggle('hidden', type !== 'success')
+    }
+  }
+
+  function openPasswordDialog() {
+    if (!passwordBackdropEl) return
+    var form = document.getElementById('passwordForm')
+    if (form) form.reset()
+    passwordSubmitting = false
+    passwordChanged = false
+    Array.prototype.forEach.call(passwordBackdropEl.querySelectorAll('input'), function (input) { input.disabled = false })
+    var submit = document.getElementById('passwordSubmit')
+    if (submit) {
+      submit.disabled = false
+      submit.textContent = '确认修改'
+    }
+    setPasswordMessage('', '')
+    passwordBackdropEl.classList.remove('hidden')
+    passwordBackdropEl.setAttribute('aria-hidden', 'false')
+    document.body.style.overflow = 'hidden'
+    window.setTimeout(function () {
+      var current = document.getElementById('passwordCurrent')
+      if (current) current.focus()
+    }, 35)
+  }
+
+  function closePasswordDialog() {
+    if (!passwordBackdropEl || passwordSubmitting) return
+    passwordBackdropEl.classList.add('hidden')
+    passwordBackdropEl.setAttribute('aria-hidden', 'true')
+    if (authBackdropEl.classList.contains('hidden')) document.body.style.overflow = ''
+    setPasswordMessage('', '')
+    passwordChanged = false
+  }
+
+  document.getElementById('passwordForm').addEventListener('submit', function (event) {
+    event.preventDefault()
+    if (passwordSubmitting) return
+    if (passwordChanged) {
+      closePasswordDialog()
+      return
+    }
+    var currentEl = document.getElementById('passwordCurrent')
+    var newEl = document.getElementById('passwordNew')
+    var confirmEl = document.getElementById('passwordConfirm')
+    var submit = document.getElementById('passwordSubmit')
+    var current = currentEl.value
+    var next = newEl.value
+    var confirm = confirmEl.value
+    if (!current) return setPasswordMessage('error', '请输入当前密码')
+    if (!next) return setPasswordMessage('error', '请输入新密码')
+    if (next.length < 8 || next.length > 128) return setPasswordMessage('error', '新密码长度需为 8–128 位')
+    if (next === current) return setPasswordMessage('error', '新密码不能与当前密码相同')
+    if (next !== confirm) return setPasswordMessage('error', '两次输入的新密码不一致')
+    passwordSubmitting = true
+    submit.disabled = true
+    submit.textContent = '正在修改…'
+    setPasswordMessage('', '')
+    fetch(SITE + '/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ currentPassword: current, newPassword: next })
+    })
+      .then(function (res) {
+        return res.json().catch(function () { return null }).then(function (data) {
+          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || '修改失败，请稍后重试')
+          return data
+        })
+      })
+      .then(function () {
+        passwordSubmitting = false
+        passwordChanged = true
+        currentEl.value = ''
+        newEl.value = ''
+        confirmEl.value = ''
+        Array.prototype.forEach.call(passwordBackdropEl.querySelectorAll('input'), function (input) { input.disabled = true })
+        submit.disabled = false
+        submit.textContent = '完成'
+        setPasswordMessage('success', '密码修改成功。其他设备上的登录会话已失效，当前设备仍保持登录。')
+      })
+      .catch(function (err) {
+        passwordSubmitting = false
+        submit.disabled = false
+        submit.textContent = '确认修改'
+        setPasswordMessage('error', err && err.message ? err.message : '修改失败，请稍后重试')
+      })
+  })
+
+  document.getElementById('passwordClose').onclick = closePasswordDialog
+  document.getElementById('passwordCancel').onclick = closePasswordDialog
+  passwordBackdropEl.addEventListener('click', function (event) {
+    if (event.target === event.currentTarget) closePasswordDialog()
+  })
+
+  document.addEventListener('keydown', function (event) {
+    if (!passwordBackdropEl || passwordBackdropEl.classList.contains('hidden')) return
+    if (event.key === 'Escape') {
+      closePasswordDialog()
+      return
+    }
+    if (event.key !== 'Tab') return
+    var focusable = Array.prototype.slice.call(
+      passwordDialogEl.querySelectorAll('button:not([disabled]), input:not([disabled])')
+    ).filter(function (node) { return node.offsetParent !== null })
+    if (!focusable.length) return
+    var first = focusable[0]
+    var last = focusable[focusable.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  })
 
   function handleLogout() {
     fetch(SITE + '/api/auth/logout', {
@@ -1462,18 +1605,6 @@
       renderProducts()
       return
     }
-    if (action === 'toggle-history') {
-      state.historyExpanded = !state.historyExpanded
-      renderHistory()
-      return
-    }
-    if (action === 'retry-releases') {
-      state.releasesLoaded = false
-      state.releasesError = false
-      renderHistory()
-      loadReleases()
-      return
-    }
     if (action === 'retry-catalog') {
       loadCatalog()
       return
@@ -1490,7 +1621,7 @@
   renderHeroStage()
   updateHeroStats()
   renderProducts()
-  renderHistory()
+  updateReleaseNavVisibility()
   renderManual()
   renderMessages()
   renderPublicMessages()
@@ -1500,6 +1631,7 @@
 
   window.setInterval(function () {
     if (!document.hidden && currentUser) {
+      loadCatalog({ background: true })
       loadDownloadStats()
       loadMessages()
       updateCommunityQrState()
