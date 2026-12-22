@@ -436,6 +436,9 @@
     }
     if (product.versionSource === 'latest') {
       links.push('<a class="product-link" href="changelog.html">版本记录' + ICON_ARROW_UP_RIGHT + '</a>')
+    } else if (product.id === 'codeguard') {
+      // add by ydlixd 20261222：码盾 CodeGuard 的更新日志（共用门户独立页面，按产品参数展示）
+      links.push('<a class="product-link" href="changelog.html?product=codeguard">版本记录' + ICON_ARROW_UP_RIGHT + '</a>')
     }
     if (!links.length) {
       links.push('<a class="product-link" href="#trust">下载保障' + ICON_ARROW_UP_RIGHT + '</a>')
