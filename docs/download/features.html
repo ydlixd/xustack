@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>功能简介 · Dawnstack 产品中心</title>
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f5f1e8" />
+    <meta name="description" content="Dawnstack 产品中心功能简介：图文了解每款产品的核心能力与使用场景。" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="site.css?v=20261222.8" />
+    <link rel="stylesheet" href="features.css?v=20261222.1" />
+  </head>
+  <body class="feature-page">
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <div class="feature-topbar">
+      <header class="site-header wrap">
+        <a class="brand" href="index.html" aria-label="Dawnstack 产品中心 首页">
+          <img class="brand-mark" src="brand-mark.svg" alt="" width="46" height="46" />
+          <span class="brand-copy">
+            <span class="brand-name"><span class="brand-title">Dawnstack</span><span class="brand-cn">产品中心</span></span>
+            <span class="brand-sub">PRODUCT CENTER<i></i><span class="brand-sub-tagline">多款好产品，一个入口</span></span>
+          </span>
+        </a>
+        <nav class="primary-nav feature-nav" aria-label="主导航">
+          <a href="index.html#products">全部产品</a>
+          <a href="features.html" aria-current="page">功能简介</a>
+          <a href="index.html#manual">使用手册</a>
+          <a href="index.html#community">交流群</a>
+          <a href="index.html#messages">留言板</a>
+          <a href="changelog.html">更新日志</a>
+        </nav>
+        <div class="header-account">
+          <a class="feature-back-link" href="index.html#products" aria-label="返回产品中心">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>
+            <span class="feature-back-label">返回产品中心</span>
+          </a>
+        </div>
+      </header>
+    </div>
+
+    <main id="main" class="feature-main wrap">
+      <div id="featureLoading" class="feature-state feature-state--loading" role="status">
+        <span class="feature-spinner" aria-hidden="true"></span>
+        <b>正在加载产品功能简介…</b>
+        <p>请稍候，马上为你呈现核心能力。</p>
+      </div>
+      <div id="featureState" class="feature-state hidden" role="status"></div>
+      <div id="featureContent" class="hidden">
+        <nav class="feature-breadcrumb" aria-label="面包屑导航">
+          <a href="index.html">产品中心</a>
+          <span aria-hidden="true">/</span>
+          <a href="index.html#products">全部产品</a>
+          <span aria-hidden="true">/</span>
+          <span id="crumbProduct">功能简介</span>
+        </nav>
+        <div id="featureDetail"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer feature-footer">
+      <div class="footer-main wrap">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="Dawnstack 产品中心 首页">
+            <img class="brand-mark" src="brand-mark.svg" alt="" width="46" height="46" />
+            <span class="brand-copy">
+              <span class="brand-name"><span class="brand-title">Dawnstack</span><span class="brand-cn">产品中心</span></span>
+              <span class="brand-sub">PRODUCT CENTER<i></i><span class="brand-sub-tagline">多款好产品，一个入口</span></span>
+            </span>
+          </a>
+          <p>把好用的软件，放在容易找到的地方。一个入口，浏览团队持续推出的全部产品。</p>
+        </div>
+        <div class="footer-nav" aria-label="页脚导航">
+          <div class="footer-col">
+            <strong>产品</strong>
+            <a href="index.html#products">全部产品</a>
+            <a href="index.html#manual">使用手册</a>
+            <a href="changelog.html">更新日志</a>
+            <a href="index.html#trust">下载保障</a>
+          </div>
+          <div class="footer-col">
+            <strong>支持</strong>
+            <a href="index.html#community">加入交流群</a>
+            <a href="index.html#messages">留言板</a>
+            <a href="https://xustack-download.pages.dev/verify/" target="_blank" rel="noopener">正品验证</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom wrap">
+        <span>© <span id="year"></span> Dawnstack 产品团队</span>
+        <span>官方下载：<a href="https://xustack-download.pages.dev/">xustack-download.pages.dev</a></span>
+        <span>功能简介图文仅供了解产品能力，实际功能以对应版本为准。</span>
+      </div>
+    </footer>
+
+    <script src="features.js?v=20261222.1" defer></script>
+  </body>
+</html>
