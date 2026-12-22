@@ -14,7 +14,7 @@
     <meta property="og:title" content="Dawnstack 产品中心 · 官方下载" />
     <meta property="og:description" content="好工具，在这里相遇。持续上新的官方软件产品目录。" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="site.css?v=20261222.2" />
+    <link rel="stylesheet" href="site.css?v=20261222.8" />
   </head>
   <body>
     <a class="skip-link" href="#main">跳到主要内容</a>
@@ -59,11 +59,12 @@
           </a>
           <nav class="primary-nav" aria-label="主导航">
             <a href="#products">全部产品</a>
+            <a href="features.html">功能简介</a>
             <a href="#manual">使用手册</a>
             <a href="#community">交流群</a>
             <a href="#trust">下载保障</a>
             <a href="#messages">留言板</a>
-            <a href="#history">更新日志</a>
+            <a href="changelog.html" data-requires-latest>更新日志</a>
           </nav>
           <div class="header-account">
             <div class="account-area" id="accountArea"></div>
@@ -144,47 +145,6 @@
             </div>
           </div>
 
-          <div class="upcoming-bar" id="upcomingBar">
-            <span class="upcoming-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.2c.6 5.7 3.3 8.4 9 9-5.7.6-8.4 3.3-9 9-.6-5.7-3.3-8.4-9-9 5.7-.6 8.4-3.3 9-9Z"/><path d="M19.5 16.2c.2 1.8 1 2.6 2.8 2.8-1.8.2-2.6 1-2.8 2.8-.2-1.8-1-2.6-2.8-2.8 1.8-.2 2.6-1 2.8-2.8Z" fill="currentColor" stroke="none"/></svg>
-            </span>
-            <div class="upcoming-copy">
-              <b>产品货架持续更新中</b>
-              <span>更多软件作品将陆续上架，这里会同步展示版本、安装包与使用指南。</span>
-            </div>
-            <span class="upcoming-pill"><i></i>持续上新</span>
-          </div>
-        </section>
-
-        <section class="section wrap" id="trust" aria-labelledby="trustTitle">
-          <div class="trust-panel">
-            <div class="trust-copy">
-              <p class="section-kicker">DOWNLOAD WITH CONFIDENCE</p>
-              <h2 id="trustTitle">从点击下载，<br />到安心安装。</h2>
-              <p>每个产品都走同一条清晰的下载路径：官方发布记录、站内安装包、可核对的校验信息。你只需要挑选适合自己的那一款。</p>
-              <a class="trust-checksum hidden" id="shaLink" href="#" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h6.5L18 8v12.5H7V3.5Z"/><path d="M13.5 3.5V8H18M9.8 12.2h5.4M9.8 15.6h5.4"/></svg>
-                获取最新 SHA256SUMS
-              </a>
-            </div>
-            <div class="trust-grid">
-              <article class="trust-item">
-                <span class="trust-item-num">01 / SOURCE</span>
-                <h3>官方发布直链</h3>
-                <p>安装包来自官方发布记录，由站内下载服务统一分发，保留原始文件名与版本信息。</p>
-              </article>
-              <article class="trust-item">
-                <span class="trust-item-num">02 / VERIFY</span>
-                <h3>校验与溯源</h3>
-                <p>可核对 SHA-256 校验文件，也可通过正品验证页查看签发记录，确认来源可靠。</p>
-              </article>
-              <article class="trust-item">
-                <span class="trust-item-num">03 / PRIVACY</span>
-                <h3>克制的下载统计</h3>
-                <p>只累计下载次数与粗粒度地区，不保存 IP、Cookie 或设备标识，不干扰你的下载体验。</p>
-              </article>
-            </div>
-          </div>
         </section>
 
         <section class="section manual wrap hidden" id="manual" aria-labelledby="manualTitle">
@@ -290,18 +250,29 @@
           </div>
         </section>
 
-        <section class="section wrap" id="history" aria-labelledby="historyTitle">
-          <div class="release-layout">
-            <aside class="release-aside">
-              <div>
-                <p class="section-kicker">RELEASE NOTES · 更新日志</p>
-                <h2 id="historyTitle">每一次更新，<br />都有迹可循。</h2>
-                <p>这里保留 Dawnstack 的历次正式版本、安装包与更新说明。下载次数按该版本的安装包累计。</p>
-              </div>
-              <div class="release-count-card"><b id="historyCount">—</b><i></i><span>个已发布版本</span></div>
-            </aside>
-            <div class="release-list" id="historyList" aria-live="polite">
-              <div class="release-empty"><b>正在整理版本记录…</b>已发布的安装包与更新说明会显示在这里。</div>
+        <section class="section wrap" id="trust" aria-labelledby="trustTitle">
+          <div class="trust-panel">
+            <div class="trust-copy">
+              <p class="section-kicker">DOWNLOAD WITH CONFIDENCE</p>
+              <h2 id="trustTitle">从点击下载，<br />到安心安装。</h2>
+              <p>每个产品都走同一条清晰的下载路径：官方发布记录、站内安装包、可核对的校验信息。你只需要挑选适合自己的那一款。</p>
+            </div>
+            <div class="trust-grid">
+              <article class="trust-item">
+                <span class="trust-item-num">01 / SOURCE</span>
+                <h3>官方发布直链</h3>
+                <p>安装包来自官方发布记录，由站内下载服务统一分发，保留原始文件名与版本信息。</p>
+              </article>
+              <article class="trust-item">
+                <span class="trust-item-num">02 / VERIFY</span>
+                <h3>校验与溯源</h3>
+                <p>可核对 SHA-256 校验文件，也可通过正品验证页查看签发记录，确认来源可靠。</p>
+              </article>
+              <article class="trust-item">
+                <span class="trust-item-num">03 / PRIVACY</span>
+                <h3>克制的下载统计</h3>
+                <p>只累计下载次数与粗粒度地区，不保存 IP、Cookie 或设备标识，不干扰你的下载体验。</p>
+              </article>
             </div>
           </div>
         </section>
@@ -337,7 +308,8 @@
             <div class="footer-col">
               <strong>产品</strong>
               <a href="#products">全部产品</a>
-              <a href="#history">更新日志</a>
+              <a href="features.html">功能简介</a>
+              <a href="changelog.html" data-requires-latest>更新日志</a>
               <a href="#trust">下载保障</a>
             </div>
             <div class="footer-col">
@@ -398,6 +370,44 @@
       </div>
     </div>
 
-    <script src="app.js?v=20261222.2" defer></script>
+    <div class="auth-backdrop password-backdrop hidden" id="passwordBackdrop" aria-hidden="true">
+      <div class="password-dialog" role="dialog" aria-modal="true" aria-labelledby="passwordTitle" aria-describedby="passwordSubtitle">
+        <button type="button" class="password-close" id="passwordClose" aria-label="关闭修改密码窗口">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+        <div class="password-head">
+          <span class="password-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7M12 14.5v2.5"/></svg>
+          </span>
+          <div>
+            <p class="section-kicker">ACCOUNT SECURITY</p>
+            <h2 id="passwordTitle">修改密码</h2>
+          </div>
+        </div>
+        <p class="password-sub" id="passwordSubtitle">验证当前密码后设置新密码。修改成功后，其他设备上的登录会话将失效，当前设备继续保持登录。</p>
+        <form id="passwordForm" novalidate>
+          <label class="auth-field" for="passwordCurrent">
+            <span>当前密码</span>
+            <input id="passwordCurrent" name="currentPassword" type="password" maxlength="128" autocomplete="current-password" placeholder="请输入当前登录密码" />
+          </label>
+          <label class="auth-field" for="passwordNew">
+            <span>新密码</span>
+            <input id="passwordNew" name="newPassword" type="password" maxlength="128" autocomplete="new-password" placeholder="8–128 位，建议混合字母、数字与符号" />
+          </label>
+          <label class="auth-field" for="passwordConfirm">
+            <span>确认新密码</span>
+            <input id="passwordConfirm" name="confirmPassword" type="password" maxlength="128" autocomplete="new-password" placeholder="请再次输入新密码" />
+          </label>
+          <div class="auth-error hidden" id="passwordError" role="alert"></div>
+          <div class="password-success hidden" id="passwordSuccess" role="status"></div>
+          <div class="password-actions">
+            <button type="button" class="btn btn-secondary password-cancel" id="passwordCancel">取消</button>
+            <button type="submit" class="auth-submit password-submit" id="passwordSubmit">确认修改</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  <script src="app.js?v=20261222.8" defer></script>
   </body>
 </html>
