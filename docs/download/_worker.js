@@ -810,14 +810,89 @@ function validateRegistration(body) {
   const password = String((body && body.password) || '')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { error: '请输入有效的邮箱地址' }
   if (nickname.length < 1 || nickname.length > 32 || /[\r\n\t]/.test(nickname)) return { error: '用户名长度需为 1–32 个字符，且不能包含控制字符' }
+  // add by ydlixd 2026-12-23: 安全修复 B2，用户名禁止包含 @，确保「邮箱登录」与「用户名登录」空间互不重叠
+  if (nickname.includes('@')) return { error: '用户名不能包含 @ 符号' }
   if (password.length < 8 || password.length > 128) return { error: '密码长度需为 8–128 位' }
   return { email, nickname, password }
+}
+
+/* ---------------------------------------------------------------------------
+ * 认证接口限流（安全修复 B1）
+ * 旧实现 /api/auth/{register,login,client-verify} 没有任何频率限制，可被在线爆破密码 / 批量注册。
+ * 采用 D1 表 download_auth_attempts 按「CF 真实客户端 IP + 动作」滑动窗口计数；
+ * 若表不可用（旧库未迁移且 DDL 失败），回退到 isolate 内内存计数（尽力而为，不阻断登录）。
+ * ------------------------------------------------------------------------- */
+const AUTH_RATE_RULES = {
+  register: { limit: 10, windowMs: 10 * 60 * 1000 },
+  login: { limit: 30, windowMs: 5 * 60 * 1000 },
+  'client-verify': { limit: 30, windowMs: 5 * 60 * 1000 }
+}
+const AUTH_RATE_TABLE_SQL =
+  'CREATE TABLE IF NOT EXISTS download_auth_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, ip TEXT NOT NULL, action TEXT NOT NULL, created_at INTEGER NOT NULL)'
+let authRateTableReady = false
+const memoryAuthRate = new Map()
+
+function memoryAuthRateAllow(key, limit, windowMs) {
+  const now = Date.now()
+  if (memoryAuthRate.size > 5000) {
+    for (const [k, v] of memoryAuthRate) {
+      if (v.resetAt <= now) memoryAuthRate.delete(k)
+    }
+    if (memoryAuthRate.size > 5000) memoryAuthRate.clear()
+  }
+  const entry = memoryAuthRate.get(key)
+  if (!entry || entry.resetAt <= now) {
+    memoryAuthRate.set(key, { count: 1, resetAt: now + windowMs })
+    return true
+  }
+  if (entry.count >= limit) return false
+  entry.count += 1
+  return true
+}
+
+async function authRateAllow(db, request, action) {
+  const rule = AUTH_RATE_RULES[action]
+  if (!rule) return true
+  const ip = String(request.headers.get('cf-connecting-ip') || '').trim().slice(0, 64) || 'unknown'
+  const key = `${action}:${ip}`
+  if (db && typeof db.prepare === 'function') {
+    try {
+      if (!authRateTableReady) {
+        await db.prepare(AUTH_RATE_TABLE_SQL).run()
+        authRateTableReady = true
+      }
+      const now = Date.now()
+      const windowStart = now - rule.windowMs
+      if (Math.random() < 0.05) {
+        // 偶尔清理过期记录，避免表无限增长
+        await db.prepare('DELETE FROM download_auth_attempts WHERE created_at < ?').bind(windowStart).run()
+      }
+      const counted = await db
+        .prepare('SELECT COUNT(*) AS total FROM download_auth_attempts WHERE ip = ? AND action = ? AND created_at >= ?')
+        .bind(ip, action, windowStart)
+        .all()
+      const rows = Array.isArray(counted && counted.results) ? counted.results : []
+      const total = Number(rows[0] && rows[0].total) || 0
+      if (total >= rule.limit) return false
+      await db.prepare('INSERT INTO download_auth_attempts (ip, action, created_at) VALUES (?, ?, ?)').bind(ip, action, now).run()
+      return true
+    } catch (e) {
+      console.warn('[download-auth] rate limit table unavailable, falling back to memory:', e instanceof Error ? e.message : String(e))
+    }
+  }
+  return memoryAuthRateAllow(key, rule.limit, rule.windowMs)
 }
 
 async function handleAuth(request, env, url) {
   const db = env && env.DOWNLOAD_STATS
   if (!db || typeof db.prepare !== 'function') return apiJson({ ok: false, error: '注册登录服务暂时不可用，请稍后重试' }, 503)
   const path = url.pathname
+  const rateAction =
+    path === '/api/auth/register' ? 'register' : path === '/api/auth/login' ? 'login' : path === '/api/auth/client-verify' ? 'client-verify' : ''
+  if (rateAction && request.method === 'POST') {
+    const allowed = await authRateAllow(db, request, rateAction)
+    if (!allowed) return apiJson({ ok: false, error: '操作过于频繁，请稍后再试' }, 429, { 'Retry-After': '300' })
+  }
   try {
     if (path === '/api/auth/me') {
       if (request.method !== 'GET' && request.method !== 'HEAD') return apiJson({ ok: false, error: 'Method Not Allowed' }, 405)
@@ -878,8 +953,8 @@ async function handleAuth(request, env, url) {
         .bind(valid.email, valid.nickname)
         .all()
       if (Array.isArray(existing && existing.results) && existing.results.length > 0) {
-        const emailConflict = existing.results.some((row) => String(row.email || '').toLowerCase() === valid.email)
-        return apiJson({ ok: false, error: emailConflict ? '该邮箱已注册，请直接登录' : '该用户名已被使用，请更换一个用户名' }, 409)
+        // add by ydlixd 2026-12-23: 安全修复 B2，不再区分「邮箱已注册 / 用户名已使用」，避免账号枚举
+        return apiJson({ ok: false, error: '该邮箱或用户名已被使用，请直接登录或更换后重试' }, 409)
       }
       const salt = bytesToBase64Url(randomBytes(16))
       const passwordHash = await derivePassword(valid.password, salt, PASSWORD_ITERATIONS)
@@ -907,11 +982,15 @@ async function handleAuth(request, env, url) {
       const email = String((body && (body.identifier || body.email)) || '').trim()
       const password = String((body && body.password) || '')
       if (!email || !password) return apiJson({ ok: false, error: '请输入邮箱和密码' }, 400)
+      // add by ydlixd 2026-12-23: 安全修复 B2，按是否包含 @ 明确区分邮箱 / 用户名查询，消除 OR 查询的非确定性账号混淆
+      const loginByEmail = email.includes('@')
       const result = await db
         .prepare(
-          'SELECT id, email, nickname, password_hash, password_salt, password_iterations, created_at, last_login_at FROM download_users WHERE lower(email) = lower(?) OR lower(nickname) = lower(?) LIMIT 1'
+          'SELECT id, email, nickname, password_hash, password_salt, password_iterations, created_at, last_login_at FROM download_users WHERE ' +
+            (loginByEmail ? 'lower(email) = lower(?)' : 'lower(nickname) = lower(?)') +
+            ' LIMIT 1'
         )
-        .bind(email, email)
+        .bind(email)
         .all()
       const rows = Array.isArray(result && result.results) ? result.results : []
       const row = rows[0]
@@ -929,11 +1008,15 @@ async function handleAuth(request, env, url) {
       const identifier = String((body && (body.identifier || body.email)) || '').trim()
       const password = String((body && body.password) || '')
       if (!identifier || !password) return apiJson({ ok: false, error: '请输入用户名和密码' }, 400)
+      // add by ydlixd 2026-12-23: 安全修复 B2，按是否包含 @ 明确区分邮箱 / 用户名查询
+      const verifyByEmail = identifier.includes('@')
       const result = await db
         .prepare(
-          'SELECT id, email, nickname, password_hash, password_salt, password_iterations, created_at, last_login_at FROM download_users WHERE lower(email) = lower(?) OR lower(nickname) = lower(?) LIMIT 1'
+          'SELECT id, email, nickname, password_hash, password_salt, password_iterations, created_at, last_login_at FROM download_users WHERE ' +
+            (verifyByEmail ? 'lower(email) = lower(?)' : 'lower(nickname) = lower(?)') +
+            ' LIMIT 1'
         )
-        .bind(identifier, identifier)
+        .bind(identifier)
         .all()
       const rows = Array.isArray(result && result.results) ? result.results : []
       const row = rows[0]
