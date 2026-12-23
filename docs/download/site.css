@@ -1173,7 +1173,6 @@ main { display: block; }
 .release-download.is-primary { border-color: var(--ink); background: var(--ink); color: #fff; }
 .release-download.is-primary:hover { background: var(--ink-soft); color: #fff; }
 .release-download.is-primary svg, .release-download.is-primary small { color: #d7dfd9; }
-.release-download.is-checksum { border-style: dashed; color: var(--muted); font-size: 11px; }
 .release-codeguard-note { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 10.5px; }
 .release-notes { margin-top: 12px; padding-top: 10px; border-top: 1px solid #eee8db; }
 .release-notes summary {
@@ -1620,7 +1619,6 @@ main { display: block; }
   .trust-copy h2 { font-size: 31px; }
   .manual-actions .btn { flex: 1; padding-inline: 11px; }
   .release-download { width: 100%; justify-content: flex-start; }
-  .release-download.is-checksum { width: auto; }
   .release-side { width: 100%; justify-content: space-between; }
   .footer-nav { justify-content: space-between; width: 100%; gap: 24px; }
 }
