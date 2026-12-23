@@ -4,7 +4,9 @@ const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`
 const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`
 const RELEASE_TAG_RE = /^v\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.-]+)?$/
 const INSTALLER_RE = /^(?:Dawnstack-\d+\.\d+\.\d+(?:-windows-(?:x64|arm64|x86)\.(?:exe|msi|zip)|-macos-(?:aarch64|x64)\.(?:dmg|zip)|-linux-(?:amd64|x64|arm64)\.(?:AppImage|deb|rpm))|Dawnstack-Setup-\d+\.\d+\.\d+\.(?:exe|msi|zip)|QianShou-Setup-\d+\.\d+\.\d+\.(?:exe|msi))$/i
-const PUBLISHED_EXTRAS = new Set(['sha256sums.txt', 'sha256sums-macos.txt'])
+// 校验清单只保留在 GitHub Release 供发布流水线与自动更新核对，不通过公开下载门户提供。
+// 无论产品目录如何配置，门户的 /dl 都不得代理这些校验文件。
+const PRIVATE_CHECKSUM_RE = /^SHA256SUMS(?:-macos)?\.txt$/i
 // 代码审计平台（码盾 CodeGuard）Windows 离线安装包，随 v1.3.11 发布资产一同托管；不混入 Dawnstack 历史安装包列表。
 const CODEGUARD_ASSET_RE = /^cpcm-windows-x64\.zip$/i
 // add by ydlixd 20261222：码盾 CodeGuard 新版本发布资产（CodeGuard-<版本>-<平台>.zip），
@@ -212,20 +214,12 @@ function publicNotes(text) {
 function publicRelease(release) {
   if (!release || !RELEASE_TAG_RE.test(String(release.tag_name || ''))) return null
   const assets = Array.isArray(release.assets) ? release.assets : []
-  const sums = assets.find((asset) => asset && String(asset.name || '').toLowerCase() === 'sha256sums.txt')
   return {
     tag: release.tag_name,
     name: String(release.name || release.tag_name || ''),
     publishedAt: release.published_at || release.created_at || '',
     notes: publicNotes(release.body),
-    assets: installersFor(release),
-    checksum: sums
-      ? {
-          name: 'SHA256SUMS.txt',
-          size: Number(sums.size) || 0,
-          download: `/dl/${encodeURIComponent(release.tag_name)}/SHA256SUMS.txt`
-        }
-      : null
+    assets: installersFor(release)
   }
 }
 
@@ -242,20 +236,12 @@ function publicCodeGuardRelease(release) {
       download: `/dl/${encodeURIComponent(release.tag_name)}/${encodeURIComponent(asset.name)}`
     }))
   if (!assets.length) return null
-  const sums = rawAssets.find((asset) => asset && String(asset.name || '').toLowerCase() === 'sha256sums.txt')
   return {
     tag: release.tag_name,
     name: String(release.name || release.tag_name || ''),
     publishedAt: release.published_at || release.created_at || '',
     notes: publicNotes(release.body),
-    assets,
-    checksum: sums
-      ? {
-          name: 'SHA256SUMS.txt',
-          size: Number(sums.size) || 0,
-          download: `/dl/${encodeURIComponent(release.tag_name)}/SHA256SUMS.txt`
-        }
-      : null
+    assets
   }
 }
 
@@ -313,11 +299,7 @@ async function releaseStatus(tag, token, origin) {
               name: asset.name,
               size: Number(asset.size) || 0,
               state: asset.state || 'uploaded',
-              digest: typeof asset.digest === 'string' ? asset.digest : undefined,
-              // 仅校验文件可经站内白名单读取；其它附件的 GitHub 地址不下发给客户端。
-              ...(PUBLISHED_EXTRAS.has(String(asset.name).toLowerCase())
-                ? { browser_download_url: `${origin}/dl/${encodeURIComponent(tag)}/${encodeURIComponent(String(asset.name))}` }
-                : {})
+              digest: typeof asset.digest === 'string' ? asset.digest : undefined
             }))
         }
         return new Response(JSON.stringify(payload), {
@@ -1879,10 +1861,11 @@ export default {
     if (tag !== 'latest' && !RELEASE_TAG_RE.test(tag)) return errorResponse('Not Found', 404)
     const safeName = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,180}$/.test(name) && !name.includes('/') && !name.includes('\\') && !name.includes('..')
     if (!safeName) return errorResponse('Not Found', 404)
+    // 校验清单不属于面向用户的下载门户资产；即使已登录或产品目录曾配置放行，也一律不提供下载。
+    if (PRIVATE_CHECKSUM_RE.test(name)) return errorResponse('Not Found', 404)
     const owners = owningProductsForAsset(name, catalogRows)
     const activeOwner = owners.some((product) => product.status === 'active')
-    const activeDawnstack = catalogRows.some((product) => product.status === 'active' && product.versionSource === 'latest')
-    if (!activeOwner && !(PUBLISHED_EXTRAS.has(name.toLowerCase()) && activeDawnstack)) {
+    if (!activeOwner) {
       return errorResponse('Not Found', 404)
     }
     const extraAssets = await catalogAssets(env)
