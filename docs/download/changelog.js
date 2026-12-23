@@ -18,8 +18,6 @@
     generic:
       '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2.4"/><path d="M8.5 20h7M12 17v3"/></svg>'
   }
-  var ICON_FILE =
-    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h6.5L18 8v12.5H7V3.5Z"/><path d="M13.5 3.5V8H18M9.8 12.2h5.4M9.8 15.6h5.4"/></svg>'
   var ICON_ARROW_UP_RIGHT =
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>'
   var ICON_STATE =
@@ -136,10 +134,6 @@
         '<span>' + escapeHtml(assetPlatformLabel(asset.name)) + ' <small>' + escapeHtml(meta) + '</small></span>' +
       '</a>'
     }).join('')
-    if (item.checksum && item.checksum.download) {
-      buttons += '<a class="release-download is-checksum" href="' + escapeHtml(SITE + item.checksum.download) + '" target="_blank" rel="noopener" title="校验文件 SHA256SUMS.txt">' +
-        ICON_FILE + '<span>SHA256SUMS</span></a>'
-    }
     var count = releaseTotal(item)
     var notes = String(item.notes || '').trim()
     return '<article class="release-item' + (isLatest ? ' is-latest' : '') + '">' +
@@ -204,7 +198,7 @@
     if (!releases.length) {
       showState({
         title: '暂无已发布版本',
-        copy: '新的版本发布后，安装包、校验文件与更新说明会出现在这里。'
+        copy: '新的版本发布后，安装包与更新说明会出现在这里。'
       })
       return
     }
@@ -243,7 +237,7 @@
     if (crumbEl) crumbEl.textContent = latestProduct.name + ' · 更新日志'
     document.title = '更新日志 · ' + latestProduct.name + ' · Dawnstack 产品中心'
     var description = document.querySelector('meta[name="description"]')
-    if (description) description.setAttribute('content', latestProduct.name + ' 更新日志：查看历次正式版本、安装包、校验文件与更新说明。')
+    if (description) description.setAttribute('content', latestProduct.name + ' 更新日志：查看历次正式版本、安装包与更新说明。')
     setView('content')
     window.scrollTo(0, 0)
   }
