@@ -12,7 +12,7 @@
 | `site.css` | 全部视觉样式与响应式断点（桌面、平板、手机） |
 | `app.js` | 从 `/api/catalog` 读取服务端产品目录、筛选 / 搜索 / 排序、下载渠道解析、统计、历史版本、留言板（团队公开留言 / 我的留言与回复）、登录与下载门禁交互 |
 | `features.html` / `features.css` / `features.js` | 独立的功能简介页面：`features.html` 为产品功能档案总览，`features.html?product=<产品ID>` 为单款产品图文详情；自带登录校验、下架 / 删除状态处理与返回产品中心入口 |
-| `changelog.html` / `changelog.css` / `changelog.js` | 独立的更新日志页面：展示历次正式版本、安装包下载、SHA256SUMS 校验文件、累计下载次数与可展开的更新说明；自带登录校验、重试与 Dawnstack 未上架状态处理 |
+| `changelog.html` / `changelog.css` / `changelog.js` | 独立的更新日志页面：展示历次正式版本、安装包下载、累计下载次数与可展开的更新说明；自带登录校验、重试与 Dawnstack 未上架状态处理 |
 | `_worker.js` | Cloudflare Pages Worker：登录门禁、GitHub 发布代理、站内 `/dl` 下载、D1 产品目录 API 与上下架硬门禁、下载统计、留言板 API 与 后台运营管理 管理接口 |
 | `brand-mark.svg` / `favicon.svg` | 新版站点标识与浏览器图标 |
 | `assets/` | `community-qr.png` 产品交流群二维码；`assets/features/` 为功能简介图文区的产品功能截图（Dawnstack 实机截图与 CodeGuard V2.1.0 手册截图，已压缩优化） |
@@ -25,8 +25,8 @@
 - **多产品目录**：每款产品是一张结构统一、等高的卡片；产品数量和分类数量由服务端目录实时计算。门户登录后加载 `/api/catalog`（仅返回已上架产品），并每 60 秒后台同步一次，上架 / 下架 / 编辑无需重新部署站点。
 - **查找与排序**：支持按名称 / 类别 / 介绍关键词搜索，按分类筛选，按推荐、最新发布、下载最多、名称排序。
 - **渠道标准化**：每款产品可拥有一个或多个平台渠道；客户所在系统会高亮，暂未提供的平台会被明确标注，不会误导下载。
-- **下载保障与官方来源提示**：深色「从点击下载，到安心安装」下载保障区块已移动到页面下方，紧邻「下载前，请认准官方来源」安全提示之前；原产品列表下方的「产品货架持续更新中」提示条已移除，下载保障区块内的「获取最新 SHA256SUMS」链接也已移除，首页更紧凑。SHA256SUMS 校验文件仍可在独立更新日志页各版本条目中下载。
-- **独立更新日志页面**：首页不再渲染更新日志区块；顶部导航与页脚的「更新日志」以及 Dawnstack 产品卡片的「版本记录」均跳转到 `changelog.html`（Cloudflare Pages 规范地址为 `/changelog`）。页面展示全部正式版本、最新版本摘要、安装包、校验文件、累计下载次数与可展开的更新说明；需要登录，Dawnstack 未上架 / 已删除时显示不可用提示。首页相关入口在 Dawnstack 下架时自动隐藏。
+- **下载保障与官方来源提示**：深色「从点击下载，到安心安装」下载保障区块已移动到页面下方，紧邻「下载前，请认准官方来源」安全提示之前；原产品列表下方的「产品货架持续更新中」提示条已移除，下载保障区块内的「获取最新 SHA256SUMS」链接也已移除，首页更紧凑。**下载门户不展示、不代理 SHA256SUMS 校验文件**：公开页面、`/api/latest`、`/api/releases` 与 `/api/release-status` 均不再下发校验文件链接，`/dl/<tag>/SHA256SUMS.txt`（及 `SHA256SUMS-macos.txt`）登录后也一律返回 `404`，不会读取 GitHub 上游。校验清单仍保留在 GitHub Release，供发布流水线、更新校验与审计使用，不属于面向用户的门户下载物。
+- **独立更新日志页面**：首页不再渲染更新日志区块；顶部导航与页脚的「更新日志」以及 Dawnstack 产品卡片的「版本记录」均跳转到 `changelog.html`（Cloudflare Pages 规范地址为 `/changelog`）。页面展示全部正式版本、最新版本摘要、安装包、累计下载次数与可展开的更新说明；需要登录，Dawnstack 未上架 / 已删除时显示不可用提示。首页相关入口在 Dawnstack 下架时自动隐藏。
 - **多产品手册中心**：带 `manual` 的产品各生成一张独立手册卡片，目前包含 Dawnstack 与码盾 CodeGuard；仅提供 PDF 的产品自动显示「下载手册 PDF」与「在线预览」，产品卡片也保留「使用手册」入口。
 - **登录门禁不变**：未登录时只显示引导视图与登录弹窗，登录成功后才展示产品目录与下载信息；`/dl/` 与 `/manual/` 仍由 Worker 强制校验登录。
 - **右上角用户菜单与修改密码**：登录后右上角显示用户名下拉菜单，包含「修改密码」「退出登录」。修改密码弹窗校验当前密码、新密码长度（8–128 位）与两次输入一致性；成功后新密码以新的随机盐重新做 PBKDF2-SHA256 派生，当前设备保持登录，其他设备上的旧会话立即失效。新密码同时适用于下载门户登录与 Dawnstack 客户端登录验证。
@@ -52,7 +52,7 @@
 
 ### 码盾 CodeGuard 更新日志（add by ydlixd 20261222）
 
-- `GET /api/releases?product=codeguard`：登录用户或 Bearer 管理凭据可读；只返回带 `CodeGuard-<版本>-<windows-x64|linux-x64|kylin-v10-arm64>.zip` 安装包的 GitHub Release，安装包与 `SHA256SUMS.txt` 统一映射为站内 `/dl/<tag>/<文件名>` 下载路径，不返回仓库或上游地址。
+- `GET /api/releases?product=codeguard`：登录用户或 Bearer 管理凭据可读；只返回带 `CodeGuard-<版本>-<windows-x64|linux-x64|kylin-v10-arm64>.zip` 安装包的 GitHub Release，安装包映射为站内 `/dl/<tag>/<文件名>` 下载路径，不返回仓库或上游地址。`SHA256SUMS.txt` 不属于门户下载物，不在响应中暴露。
 - 页面入口：`changelog.html?product=codeguard`（码盾 CodeGuard 产品卡片「版本记录」），页面顶部可在 Dawnstack 与码盾 CodeGuard 之间切换；不带 `product` 参数的 `changelog.html` 仍展示 Dawnstack 更新日志。
 - 码盾 CodeGuard 与 Dawnstack 共用 `ydlixd/xustack` 的 GitHub Release 仓库；CodeGuard 发布时设置 `make_latest=false`，不会改变 Dawnstack 的 `/api/latest` 与 `/api/releases`。
 - 门户 `codeguard` 产品的版本、三平台下载渠道与 `downloadMatch` 由 code-review-java 仓库的发布流水线通过 `PUT /api/admin/products/codeguard` 维护（版本标签形如 `v2.1.1`）。
@@ -160,10 +160,10 @@
 
 - **非 Dawnstack 产品请使用 `versionSource: "fixed"` 与 `channel.asset`**：`/api/latest` 与 `/api/releases` 是 Dawnstack 专用发布接口，新产品沿用同一 GitHub Release 仓库的固定标签即可复用站内加速下载、登录门禁与统计。
 - 新增产品或新安装包的 `asset.name` 只允许 `[A-Za-z0-9][A-Za-z0-9._ -]{0,180}`，且扩展名须为 `exe`、`msi`、`zip`、`dmg`、`AppImage`、`deb`、`rpm` 或 `7z`。含 `/`、`\`、`..` 或非安装包扩展名的条目会被 Worker 忽略。
-- **上下架硬门禁**：`/dl/` 只允许仍处于上架状态的产品的安装包（`SHA256SUMS.txt` 仅当有上架的 Dawnstack `latest` 产品时放行）；`/manual/` 仅允许仍上架产品的手册，Dawnstack 的 `manual/` 根目录只放行其手册页面、样式与 `assets/` 资源，其他产品的独立 PDF 按各自 `manual.pdf` 判定。下架 / 删除后，即使已登录，旧直链也返回 `404` 且不会请求 GitHub 上游；重新上架后恢复。产品目录与门禁每次请求实时读取 D1，没有 5 分钟静态目录缓存。
+- **上下架硬门禁**：`/dl/` 只允许仍处于上架状态的产品的安装包；`SHA256SUMS.txt` 与 `SHA256SUMS-macos.txt` 无论上下架、是否登录或产品目录 `downloadMatch` 如何配置，均直接返回 `404` 且不请求 GitHub 上游。`/manual/` 仅允许仍上架产品的手册，Dawnstack 的 `manual/` 根目录只放行其手册页面、样式与 `assets/` 资源，其他产品的独立 PDF 按各自 `manual.pdf` 判定。下架 / 删除后，即使已登录，旧直链也返回 `404` 且不会请求 GitHub 上游；重新上架后恢复安装包与手册。产品目录与门禁每次请求实时读取 D1，没有 5 分钟静态目录缓存。
 - 产品卡片的下载统计按 `downloadMatch` 匹配 `/api/download-stats` 返回的安装包文件名；如果新产品有多种命名或平台，请把所有命名规则放进 `downloadMatch`。
 - 功能简介图片是静态资源，需提前放入 `docs/download/assets/features/` 并部署；Worker 会校验图片路径，不接受外链、`..`、`//` 或 `assets/` 之外的路径。功能简介只是产品目录数据的一部分；首页不再渲染 `#features` 区块，产品卡片、顶部导航与页脚均跳转到独立的 `features.html` 页面。详情页只从登录后的 `/api/catalog`（仅上架产品）读取内容，产品下架 / 删除后页面显示不可用状态。
-- 登录门禁、下载统计隐私约定和已有产品路径保持兼容；`#windows`、`#macos`、`#linux`、`#codeguard`、`#manual`、`#trust` 锚点保留。更新日志与版本记录已迁移到独立的 `changelog.html`，不再使用首页 `#history` 锚点；Dawnstack 下架 / 删除后，首页更新日志入口隐藏，独立页面显示不可用，`SHA256SUMS.txt` 与旧版本历史也一并拒绝访问。
+- 登录门禁、下载统计隐私约定和已有产品路径保持兼容；`#windows`、`#macos`、`#linux`、`#codeguard`、`#manual`、`#trust` 锚点保留。更新日志与版本记录已迁移到独立的 `changelog.html`，不再使用首页 `#history` 锚点；Dawnstack 下架 / 删除后，首页更新日志入口隐藏，独立页面显示不可用。校验文件始终只保留在 GitHub Release，门户不展示也不提供下载。
 
 ### 产品表迁移
 
