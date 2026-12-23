@@ -745,10 +745,6 @@
         '<span>' + escapeHtml(assetPlatformLabel(asset.name)) + ' <small>' + escapeHtml(meta) + '</small></span>' +
       '</a>'
     }).join('')
-    if (item.checksum && item.checksum.download) {
-      buttons += '<a class="release-download is-checksum" href="' + escapeHtml(SITE + item.checksum.download) + '" target="_blank" rel="noopener" title="校验文件 SHA256SUMS.txt">' +
-        ICON_FILE + '<span>SHA256SUMS</span></a>'
-    }
     var count = releaseTotal(item)
     var notes = String(item.notes || '').trim()
     return '<article class="release-item' + (isLatest ? ' is-latest' : '') + '">' +
@@ -1051,7 +1047,7 @@
     if (siteDataLoaded || !currentUser) return
     siteDataLoaded = true
     var catalogRequest = loadCatalog()
-    // 只有当前目录中有跟随最新发布的产品时，才加载 Dawnstack 的发布历史与校验文件。
+    // 只有当前目录中有跟随最新发布的产品时，才加载 Dawnstack 的发布历史。
     if (catalogRequest && typeof catalogRequest.then === 'function') catalogRequest.then(loadReleaseDataForActiveProducts)
     loadDownloadStats()
     loadMessages()
